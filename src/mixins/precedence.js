@@ -91,7 +91,8 @@ function tiltRightPass() {
 function isLeftLeaning() {
   let leftLeaning = false;
 
-  const leftLeaningNode = this.retrieveLeftLeaningNode();
+  const strict = true,
+        leftLeaningNode = this.retrieveLeftLeaningNode(strict);
 
   if (leftLeaningNode !== null) {
     const nonTerminalNode = leftLeaningNode,  ///
@@ -108,7 +109,8 @@ function isLeftLeaning() {
 function isRightLeaning() {
   let rightLeaning = false;
 
-  const rightLeaningNode = this.retrieveRightLeaningNode();
+  const strict = true,
+        rightLeaningNode = this.retrieveRightLeaningNode(strict);
 
   if (rightLeaningNode !== null) {
     const nonTerminalNode = rightLeaningNode, ///
@@ -122,7 +124,7 @@ function isRightLeaning() {
   return rightLeaning;
 }
 
-function retrieveLeftLeaningNode() {
+function retrieveLeftLeaningNode(strict = false) {
   let leftLeaningNode = null;
 
   const nonSingular = this.isNonSingular();
@@ -139,7 +141,7 @@ function retrieveLeftLeaningNode() {
         }
 
         const descendantNonTerminalNode = descendantNode, ///
-          intervening = descendantNonTerminalNode.isIntervening();
+              intervening = descendantNonTerminalNode.isIntervening();
 
         if (intervening) {
           const singleChildNode = descendantNonTerminalNode.getSingleChildNode();
@@ -150,10 +152,14 @@ function retrieveLeftLeaningNode() {
 
           descendantNode = singleChildNode;  ///
         } else {
-          const ruleName = descendantNonTerminalNode.getRuleName();
+          leftLeaningNode = descendantNonTerminalNode; ///
 
-          if (ruleName === this.ruleName) {
-            leftLeaningNode = descendantNonTerminalNode; ///
+          if (strict) {
+            const ruleName = descendantNonTerminalNode.getRuleName();
+
+            if (ruleName !== this.ruleName) {
+              leftLeaningNode = null;
+            }
           }
 
           break;
@@ -167,7 +173,7 @@ function retrieveLeftLeaningNode() {
   return leftLeaningNode;
 }
 
-function retrieveRightLeaningNode() {
+function retrieveRightLeaningNode(strict = false) {
   let rightLeaningNode = null;
 
   const nonSingular = this.isNonSingular();
@@ -195,10 +201,14 @@ function retrieveRightLeaningNode() {
 
           descendantNode = singleChildNode;  ///
         } else {
-          const ruleName = descendantNonTerminalNode.getRuleName();
+          rightLeaningNode = descendantNonTerminalNode; ///
 
-          if (ruleName === this.ruleName) {
-            rightLeaningNode = descendantNonTerminalNode; ///
+          if (strict) {
+            const ruleName = descendantNonTerminalNode.getRuleName();
+
+            if (ruleName !== this.ruleName) {
+              rightLeaningNode = null;
+            }
           }
 
           break;
@@ -213,21 +223,20 @@ function retrieveRightLeaningNode() {
 }
 
 function retrieveNonSingleAscendantNode() {
-  let nonSingleAscendantNode = this;
+  let nonSingleAscendantNode = null;
 
   let ascendantNode = this;
 
   while (true) {
-    const parentNode = ascendantNode.getParentNode(),
-          parentNodeNonSingle = parentNode.isNonSingle();
+    const nonSingle = ascendantNode.isNonSingle();
 
-    if (parentNodeNonSingle) {
-      nonSingleAscendantNode = parentNode;  ///
+    if (nonSingle) {
+      nonSingleAscendantNode = ascendantNode;  ///
 
       break;
     }
 
-    nonSingleAscendantNode = null;
+    const parentNode = ascendantNode.getParentNode();
 
     ascendantNode = parentNode; ///
   }
@@ -287,9 +296,19 @@ function rotateLeft(rightLeaningNode, rightLeftLeaningNode, rightLeaningAscendan
 
   this.prependChildNodes(prependedChildNodes);
 
-  const precedence = rightLeaningNode.getPrecedence();
+  const opacity = rightLeaningNode.getOpacity(),
+        ruleName = rightLeaningNode.getRuleName(),
+        precedence = rightLeaningNode.getPrecedence();
+
+  rightLeaningNode.setOpacity(this.opacity);
+
+  rightLeaningNode.setRuleName(this.ruleName);
 
   rightLeaningNode.setPrecedence(this.precedence);
+
+  this.opacity = opacity;
+
+  this.ruleName = ruleName;
 
   this.precedence = precedence;
 }
@@ -324,9 +343,19 @@ function rotateRight(leftLeaningNode, leftRightLeaningNode, leftLeaningAscendant
 
   this.prependChildNodes(prependedChildNodes);
 
-  const precedence = leftLeaningNode.getPrecedence();
+  const opacity = leftLeaningNode.getOpacity(),
+        ruleName = leftLeaningNode.getRuleName(),
+        precedence = leftLeaningNode.getPrecedence();
+
+  leftLeaningNode.setOpacity(this.opacity);
+
+  leftLeaningNode.setRuleName(this.ruleName);
 
   leftLeaningNode.setPrecedence(this.precedence);
+
+  this.opacity = opacity;
+
+  this.ruleName = ruleName;
 
   this.precedence = precedence;
 }

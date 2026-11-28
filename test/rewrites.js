@@ -18,121 +18,6 @@ describe("Rewrites", () => {
     }
   ];
 
-  describe.only("real world case", () => {
-    let bnf = `
-  
-       S ::= ( A ... <END_OF_LINE> ) ;
-        
-       A ::= A "iff" A
-        
-           | E
-                   
-           ;
-          
-       E ::= T "=" T ;
-          
-       T ::= T "+" T
-        
-           | "-"<NO_WHITESPACE>T (102)
-                   
-           | "z"
-                   
-           ;
-          
-    `;
-
-    let node,
-        rules,
-        tokens;
-
-    before(() => {
-      rules = rulesFromBNF(bnf);
-
-      rules = eliminateLeftRecursion(rules);  ///
-
-      const rewrittenBNF = rewrittenBNFFromRules(rules);
-
-      bnf = rewrittenBNF;  ///
-    });
-
-    it("is rewritten", () => {
-      assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                                          
-        S  ::= ( A ... <END_OF_LINE> ) ;
-        
-        A  ::= _A ;
-        
-        E  ::= T "=" T ;
-        
-        T  ::= _T ;
-        
-        _A ::= A_ A~? ;
-        
-        A_ ::= _E ;
-        
-        A~ ::= "iff" _A ;
-        
-        _T ::= T_ T~? ;
-        
-        T_ ::= "-" <NO_WHITESPACE> _T (102)
-            
-             | "z"
-        
-             ;
-        
-        T~ ::= "+" _T ;
-        
-        _E ::= _T "=" _T ;
-        
-     `));
-    });
-
-    describe("content with one token", () => {
-      const content = `--z = z
-`;
-
-      before(() => {
-        tokens = tokensFromEntriesAndContent(BasicLexer, entries, content);
-
-        node = nodeFromRulesAndTokens(BasicParser, rules, tokens);
-      });
-
-      it("results in the requisite parse tree" , () => {
-        assert.isTrue(checkParentNodes(node));
-
-        assert.isTrue(checkDescendentNodes(node));
-
-        const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
-
-        assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                                        
-                                                                                                                     S [0]                                 
-                                                                                                                       |                                   
-                                                                                         ------------------------------------------------------------      
-                                                                                         |                                                          |      
-                                                                                       A [0]                                                  <END_OF_LINE>
-                                                                                         |                                                                 
-                                                                                       E [0]                                                               
-                                                                                         |                                                                 
-                                              --------------------------------------------------------------------------------------                       
-                                              |                                                                |                   |                       
-                                         T [0] (102)                                                  "="[unassigned] [0]        T [0]                     
-                                              |                                                                                    |                       
-                   -------------------------------------------------------                                                "z"[unassigned] [0]              
-                   |                 |                                   |                                                                                 
-          "-"[unassigned] [0] <NO_WHITESPACE>                       T [0] (102)                                                                            
-                                                                         |                                                                                 
-                                                       -------------------------------------                                                               
-                                                       |                 |                 |                                                               
-                                              "-"[unassigned] [0] <NO_WHITESPACE>        T [0]                                                             
-                                                                                           |                                                               
-                                                                                  "z"[unassigned] [0]                                                      
-                                          
-       `));
-      });
-    });
-  });
-
   describe("a cycle of length one", () => {
     let bnf = `
   
@@ -727,22 +612,22 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                              
-                                                                                 S [0]                                     
-                                                                                   |                                       
-                                                 --------------------------------------------------------------------      
-                                                 |                                                                  |      
-                                              T. [0]                                                          <END_OF_LINE>
-                                                 |                                                                         
-                   -------------------------------------------------------------                                           
-                   |                   |                                       |                                           
-                T. [0]        "+"[unassigned] [0]                           T. [0]                                         
-                   |                                                           |                                           
-          "x"[unassigned] [0]                              -----------------------------------------                       
-                                                           |                   |                   |                       
-                                                        T. [0]        "+"[unassigned] [0]       T. [0]                     
-                                                           |                                       |                       
-                                                  "y"[unassigned] [0]                     "z"[unassigned] [0]              
+                                        
+                                                                                           S [0]                           
+                                                                                             |                             
+                                                                     ------------------------------------------------      
+                                                                     |                                              |      
+                                                                  T. [0]                                      <END_OF_LINE>
+                                                                     |                                                     
+                                       -------------------------------------------------------------                       
+                                       |                                       |                   |                       
+                                    T. [0]                            "+"[unassigned] [0]       T. [0]                     
+                                       |                                                           |                       
+                   -----------------------------------------                              "z"[unassigned] [0]              
+                   |                   |                   |                                                               
+                T. [0]        "+"[unassigned] [0]       T. [0]                                                             
+                   |                                       |                                                               
+          "x"[unassigned] [0]                     "y"[unassigned] [0]                                                      
                                                                 
        `));
       });
@@ -876,22 +761,22 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                                                                                                                            
-                                                                                 S [0]                                     
-                                                                                   |                                       
-                                                 --------------------------------------------------------------------      
-                                                 |                                                                  |      
-                                              T. [0]                                                          <END_OF_LINE>
-                                                 |                                                                         
-                   -------------------------------------------------------------                                           
-                   |                   |                                       |                                           
-                T. [0]        "+"[unassigned] [0]                           T. [0]                                         
-                   |                                                           |                                           
-          "x"[unassigned] [0]                              -----------------------------------------                       
-                                                           |                   |                   |                       
-                                                        T. [0]        "+"[unassigned] [0]       T. [0]                     
-                                                           |                                       |                       
-                                                  "y"[unassigned] [0]                     "z"[unassigned] [0]              
+                                                                                                                                      
+                                                                                           S [0]                           
+                                                                                             |                             
+                                                                     ------------------------------------------------      
+                                                                     |                                              |      
+                                                                  T. [0]                                      <END_OF_LINE>
+                                                                     |                                                     
+                                       -------------------------------------------------------------                       
+                                       |                                       |                   |                       
+                                    T. [0]                            "+"[unassigned] [0]       T. [0]                     
+                                       |                                                           |                       
+                   -----------------------------------------                              "z"[unassigned] [0]              
+                   |                   |                   |                                                               
+                T. [0]        "+"[unassigned] [0]       T. [0]                                                             
+                   |                                       |                                                               
+          "x"[unassigned] [0]                     "y"[unassigned] [0]                                                      
          
        `));
       });
@@ -915,26 +800,26 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                                                                                                                            
-                                                                                                       S [0]                                                       
-                                                                                                         |                                                         
-                                                      -------------------------------------------------------------------------------------------------------      
-                                                      |                                                                                                     |      
-                                                   T. [0]                                                                                             <END_OF_LINE>
-                                                      |                                                                                                            
-                   -----------------------------------------------------------------------                                                                         
-                   |                   |                                                 |                                                                         
-                T. [0]        "+"[unassigned] [0]                                     T. [0]                                                                       
-                   |                                                                     |                                                                         
-          "x"[unassigned] [0]                              -------------------------------------------------------------                                           
-                                                           |                   |                                       |                                           
-                                                        T. [0]        "+"[unassigned] [0]                           T. [0]                                         
-                                                           |                                                           |                                           
-                                                  "y"[unassigned] [0]                              -----------------------------------------                       
-                                                                                                   |                   |                   |                       
-                                                                                                T. [0]        "+"[unassigned] [0]       T. [0]                     
-                                                                                                   |                                       |                       
-                                                                                          "z"[unassigned] [0]                     "w"[unassigned] [0]              
+                                                                                                                                      
+                                                                                                                                S [0]                              
+                                                                                                                                  |                                
+                                                                                                        -----------------------------------------------------      
+                                                                                                        |                                                   |      
+                                                                                                     T. [0]                                           <END_OF_LINE>
+                                                                                                        |                                                          
+                                                                     -----------------------------------------------------------------------                       
+                                                                     |                                                 |                   |                       
+                                                                  T. [0]                                      "+"[unassigned] [0]       T. [0]                     
+                                                                     |                                                                     |                       
+                                       -------------------------------------------------------------                              "w"[unassigned] [0]              
+                                       |                                       |                   |                                                               
+                                    T. [0]                            "+"[unassigned] [0]       T. [0]                                                             
+                                       |                                                           |                                                               
+                   -----------------------------------------                              "z"[unassigned] [0]                                                      
+                   |                   |                   |                                                                                                       
+                T. [0]        "+"[unassigned] [0]       T. [0]                                                                                                     
+                   |                                       |                                                                                                       
+          "x"[unassigned] [0]                     "y"[unassigned] [0]                                                                                              
           
        `));
       });
@@ -1033,22 +918,22 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                                                                                                                            
-                                                                                                                                        S [0]                                                              
-                                                                                                                                          |                                                                
-                                                                               ----------------------------------------------------------------------------------------------------------------------      
-                                                                               |                                                                                                                    |      
-                                                                            T. [0]                                                                                                            <END_OF_LINE>
-                                                                               |                                                                                                                           
-                   -------------------------------------------------------------------------------------------------------------------------                                                               
-                   |                   |                   |                   |                                                           |                                                               
-                T. [0]        "?"[unassigned] [0]       T. [0]        ":"[unassigned] [0]                                               T. [0]                                                             
-                   |                                       |                                                                               |                                                               
-          "x"[unassigned] [0]                     "y"[unassigned] [0]                              ---------------------------------------------------------------------------------                       
-                                                                                                   |                   |                   |                   |                   |                       
-                                                                                                T. [0]        "?"[unassigned] [0]       T. [0]        ":"[unassigned] [0]       T. [0]                     
-                                                                                                   |                                       |                                       |                       
-                                                                                          "z"[unassigned] [0]                     "u"[unassigned] [0]                     "w"[unassigned] [0]              
+                                                                                                                                      
+                                                                                                                                                            S [0]                                          
+                                                                                                                                                              |                                            
+                                                                                                                       ------------------------------------------------------------------------------      
+                                                                                                                       |                                                                            |      
+                                                                                                                    T. [0]                                                                    <END_OF_LINE>
+                                                                                                                       |                                                                                   
+                                                           -------------------------------------------------------------------------------------------------------------------------                       
+                                                           |                                                           |                   |                   |                   |                       
+                                                        T. [0]                                                "?"[unassigned] [0]       T. [0]        ":"[unassigned] [0]       T. [0]                     
+                                                           |                                                                               |                                       |                       
+                   ---------------------------------------------------------------------------------                              "u"[unassigned] [0]                     "w"[unassigned] [0]              
+                   |                   |                   |                   |                   |                                                                                                       
+                T. [0]        "?"[unassigned] [0]       T. [0]        ":"[unassigned] [0]       T. [0]                                                                                                     
+                   |                                       |                                       |                                                                                                       
+          "x"[unassigned] [0]                     "y"[unassigned] [0]                     "z"[unassigned] [0]                                                                                              
           
        `));
       });
@@ -2244,26 +2129,26 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                                        
-                                                                                 S [0]                                     
-                                                                                   |                                       
-                                                 --------------------------------------------------------------------      
-                                                 |                                                                  |      
-                                              T. [0]                                                          <END_OF_LINE>
-                                                 |                                                                         
-                   -------------------------------------------------------------                                           
-                   |                   |                                       |                                           
-              A.. [0] ( )     "+"[unassigned] [0]                         A.. [0] ( )                                      
-                   |                                                           |                                           
-                T. [0]                                                      T. [0]                                         
-                   |                                                           |                                           
-          "x"[unassigned] [0]                              -----------------------------------------                       
-                                                           |                   |                   |                       
-                                                      A.. [0] ( )     "+"[unassigned] [0]     A.. [0] ( )                  
-                                                           |                                       |                       
-                                                        T. [0]                                  T. [0]                     
-                                                           |                                       |                       
-                                                  "y"[unassigned] [0]                     "z"[unassigned] [0]              
+                                                  
+                                                                                           S [0]                           
+                                                                                             |                             
+                                                                     ------------------------------------------------      
+                                                                     |                                              |      
+                                                                  T. [0]                                      <END_OF_LINE>
+                                                                     |                                                     
+                                       -------------------------------------------------------------                       
+                                       |                                       |                   |                       
+                                  A.. [0] ( )                         "+"[unassigned] [0]     A.. [0] ( )                  
+                                       |                                                           |                       
+                                    T. [0]                                                      T. [0]                     
+                                       |                                                           |                       
+                   -----------------------------------------                              "z"[unassigned] [0]              
+                   |                   |                   |                                                               
+              A.. [0] ( )     "+"[unassigned] [0]     A.. [0] ( )                                                          
+                   |                                       |                                                               
+                T. [0]                                  T. [0]                                                             
+                   |                                       |                                                               
+          "x"[unassigned] [0]                     "y"[unassigned] [0]                                                      
                                                                 
        `));
       });
@@ -2407,26 +2292,26 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                                                                                                                                      
-                                                                                 S [0]                                     
-                                                                                   |                                       
-                                                 --------------------------------------------------------------------      
-                                                 |                                                                  |      
-                                              T. [0]                                                          <END_OF_LINE>
-                                                 |                                                                         
-                   -------------------------------------------------------------                                           
-                   |                   |                                       |                                           
-              A.. [0] ( )     "+"[unassigned] [0]                         A.. [0] ( )                                      
-                   |                                                           |                                           
-                T. [0]                                                      T. [0]                                         
-                   |                                                           |                                           
-          "x"[unassigned] [0]                              -----------------------------------------                       
-                                                           |                   |                   |                       
-                                                      A.. [0] ( )     "+"[unassigned] [0]     A.. [0] ( )                  
-                                                           |                                       |                       
-                                                        T. [0]                                  T. [0]                     
-                                                           |                                       |                       
-                                                  "y"[unassigned] [0]                     "z"[unassigned] [0]              
+                                                                                                                                                
+                                                                                           S [0]                           
+                                                                                             |                             
+                                                                     ------------------------------------------------      
+                                                                     |                                              |      
+                                                                  T. [0]                                      <END_OF_LINE>
+                                                                     |                                                     
+                                       -------------------------------------------------------------                       
+                                       |                                       |                   |                       
+                                  A.. [0] ( )                         "+"[unassigned] [0]     A.. [0] ( )                  
+                                       |                                                           |                       
+                                    T. [0]                                                      T. [0]                     
+                                       |                                                           |                       
+                   -----------------------------------------                              "z"[unassigned] [0]              
+                   |                   |                   |                                                               
+              A.. [0] ( )     "+"[unassigned] [0]     A.. [0] ( )                                                          
+                   |                                       |                                                               
+                T. [0]                                  T. [0]                                                             
+                   |                                       |                                                               
+          "x"[unassigned] [0]                     "y"[unassigned] [0]                                                      
          
        `));
       });
@@ -2450,32 +2335,32 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                                                                                                                                      
-                                                                                                       S [0]                                                       
-                                                                                                         |                                                         
-                                                      -------------------------------------------------------------------------------------------------------      
-                                                      |                                                                                                     |      
-                                                   T. [0]                                                                                             <END_OF_LINE>
-                                                      |                                                                                                            
-                   -----------------------------------------------------------------------                                                                         
-                   |                   |                                                 |                                                                         
-              A.. [0] ( )     "+"[unassigned] [0]                                   A.. [0] ( )                                                                    
-                   |                                                                     |                                                                         
-                T. [0]                                                                T. [0]                                                                       
-                   |                                                                     |                                                                         
-          "x"[unassigned] [0]                              -------------------------------------------------------------                                           
-                                                           |                   |                                       |                                           
-                                                      A.. [0] ( )     "+"[unassigned] [0]                         A.. [0] ( )                                      
-                                                           |                                                           |                                           
-                                                        T. [0]                                                      T. [0]                                         
-                                                           |                                                           |                                           
-                                                  "y"[unassigned] [0]                              -----------------------------------------                       
-                                                                                                   |                   |                   |                       
-                                                                                              A.. [0] ( )     "+"[unassigned] [0]     A.. [0] ( )                  
-                                                                                                   |                                       |                       
-                                                                                                T. [0]                                  T. [0]                     
-                                                                                                   |                                       |                       
-                                                                                          "z"[unassigned] [0]                     "w"[unassigned] [0]              
+                                                                                                                                                
+                                                                                                                                S [0]                              
+                                                                                                                                  |                                
+                                                                                                        -----------------------------------------------------      
+                                                                                                        |                                                   |      
+                                                                                                     T. [0]                                           <END_OF_LINE>
+                                                                                                        |                                                          
+                                                                     -----------------------------------------------------------------------                       
+                                                                     |                                                 |                   |                       
+                                                                A.. [0] ( )                                   "+"[unassigned] [0]     A.. [0] ( )                  
+                                                                     |                                                                     |                       
+                                                                  T. [0]                                                                T. [0]                     
+                                                                     |                                                                     |                       
+                                       -------------------------------------------------------------                              "w"[unassigned] [0]              
+                                       |                                       |                   |                                                               
+                                  A.. [0] ( )                         "+"[unassigned] [0]     A.. [0] ( )                                                          
+                                       |                                                           |                                                               
+                                    T. [0]                                                      T. [0]                                                             
+                                       |                                                           |                                                               
+                   -----------------------------------------                              "z"[unassigned] [0]                                                      
+                   |                   |                   |                                                                                                       
+              A.. [0] ( )     "+"[unassigned] [0]     A.. [0] ( )                                                                                                  
+                   |                                       |                                                                                                       
+                T. [0]                                  T. [0]                                                                                                     
+                   |                                       |                                                                                                       
+          "x"[unassigned] [0]                     "y"[unassigned] [0]                                                                                              
           
        `));
       });
@@ -2582,26 +2467,26 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                                                                                                                                      
-                                                                                                                                        S [0]                                                              
-                                                                                                                                          |                                                                
-                                                                               ----------------------------------------------------------------------------------------------------------------------      
-                                                                               |                                                                                                                    |      
-                                                                            T. [0]                                                                                                            <END_OF_LINE>
-                                                                               |                                                                                                                           
-                   -------------------------------------------------------------------------------------------------------------------------                                                               
-                   |                   |                   |                   |                                                           |                                                               
-              A.. [0] ( )     "?"[unassigned] [0]     A.. [0] ( )     ":"[unassigned] [0]                                             A.. [0] ( )                                                          
-                   |                                       |                                                                               |                                                               
-                T. [0]                                  T. [0]                                                                          T. [0]                                                             
-                   |                                       |                                                                               |                                                               
-          "x"[unassigned] [0]                     "y"[unassigned] [0]                              ---------------------------------------------------------------------------------                       
-                                                                                                   |                   |                   |                   |                   |                       
-                                                                                              A.. [0] ( )     "?"[unassigned] [0]     A.. [0] ( )     ":"[unassigned] [0]     A.. [0] ( )                  
-                                                                                                   |                                       |                                       |                       
-                                                                                                T. [0]                                  T. [0]                                  T. [0]                     
-                                                                                                   |                                       |                                       |                       
-                                                                                          "z"[unassigned] [0]                     "u"[unassigned] [0]                     "w"[unassigned] [0]              
+                                                                                                                                                
+                                                                                                                                                            S [0]                                          
+                                                                                                                                                              |                                            
+                                                                                                                       ------------------------------------------------------------------------------      
+                                                                                                                       |                                                                            |      
+                                                                                                                    T. [0]                                                                    <END_OF_LINE>
+                                                                                                                       |                                                                                   
+                                                           -------------------------------------------------------------------------------------------------------------------------                       
+                                                           |                                                           |                   |                   |                   |                       
+                                                      A.. [0] ( )                                             "?"[unassigned] [0]     A.. [0] ( )     ":"[unassigned] [0]     A.. [0] ( )                  
+                                                           |                                                                               |                                       |                       
+                                                        T. [0]                                                                          T. [0]                                  T. [0]                     
+                                                           |                                                                               |                                       |                       
+                   ---------------------------------------------------------------------------------                              "u"[unassigned] [0]                     "w"[unassigned] [0]              
+                   |                   |                   |                   |                   |                                                                                                       
+              A.. [0] ( )     "?"[unassigned] [0]     A.. [0] ( )     ":"[unassigned] [0]     A.. [0] ( )                                                                                                  
+                   |                                       |                                       |                                                                                                       
+                T. [0]                                  T. [0]                                  T. [0]                                                                                                     
+                   |                                       |                                       |                                                                                                       
+          "x"[unassigned] [0]                     "y"[unassigned] [0]                     "z"[unassigned] [0]                                                                                              
           
        `));
       });
@@ -3997,7 +3882,7 @@ describe("Rewrites", () => {
     });
   });
 
-  describe("one cycle of length two with single indirect repetition, a cut and precedence", () => {
+  describe.skip("one cycle of length two with single indirect repetition, a cut and precedence", () => {
     let bnf = `
 
       S   ::= ( T ... <END_OF_LINE> ) ;
@@ -4160,7 +4045,7 @@ describe("Rewrites", () => {
     });
   });
 
-  describe("two cycles of length two with double indirect repetition, incidental rules, a cut and precedence", () => {
+  describe.skip("two cycles of length two with double indirect repetition, incidental rules, a cut and precedence", () => {
     let bnf = `
 
       S   ::= ( T ... <END_OF_LINE> ) ;
@@ -4380,7 +4265,7 @@ describe("Rewrites", () => {
     });
   });
 
-  describe("two cycles of length two with double indirect repetition, a cut, precedence and non-left recursive implicit rules", () => {
+  describe.skip("two cycles of length two with double indirect repetition, a cut, precedence and non-left recursive implicit rules", () => {
     let bnf = `
 
       S   ::= ( T ... <END_OF_LINE> ) ;

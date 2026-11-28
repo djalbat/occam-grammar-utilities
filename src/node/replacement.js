@@ -70,27 +70,3 @@ class ReplacementNode extends NonTerminalNode {
 Object.assign(ReplacementNode.prototype, restoreMixins);
 
 export default ReplacementNode;
-
-function retrieveRewritableNode(nonTerminalNode) {
-  let rewritableNode = null;
-
-  const nodeRewritable = nonTerminalNode.isRewritable();
-
-  if (nodeRewritable) {
-    rewritableNode = nonTerminalNode;  ///
-  } else {
-    const singleChildNode = nonTerminalNode.getSingleChildNode();
-
-    if (singleChildNode !== null) {
-      const singleChildNodeNonTerminalNode = singleChildNode.isNonTerminalNode();
-
-      if (singleChildNodeNonTerminalNode) {
-        const nonTerminalNode = singleChildNode; ///
-
-        rewritableNode = retrieveRewritableNode(nonTerminalNode);
-      }
-    }
-  }
-
-  return rewritableNode;
-}
