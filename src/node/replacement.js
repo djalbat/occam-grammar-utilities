@@ -13,7 +13,7 @@ class ReplacementNode extends NonTerminalNode {
 
     nonTerminalNode = this.createNonTerminalNode(state);
 
-    nonTerminalNode = this.rewriteNonTerminalNode(nonTerminalNode, state);  ///
+    nonTerminalNode = nonTerminalNode.balance(); ///
 
     return nonTerminalNode;
   }
@@ -64,22 +64,6 @@ class ReplacementNode extends NonTerminalNode {
     return nonTerminalNode;
   }
 
-  rewriteNonTerminalNode(nonTerminalNode, state) {
-    let rewritableNode = findRewritableNode(nonTerminalNode);
-
-    if (rewritableNode === null) {
-      ///
-    } else {
-      nonTerminalNode = nonTerminalNode.mutate(rewritableNode, (rewritableNode) => {
-        rewritableNode = rewritableNode.rewrite(state); ///
-
-        return rewritableNode;
-      });
-    }
-
-    return nonTerminalNode;
-  }
-
   static fromRuleNameChildNodesPrecedenceAndOpacity(ruleName, childNodes, precedence, opacity) { return NonTerminalNode.fromRuleNameChildNodesPrecedenceAndOpacity(ReplacementNode, ruleName, childNodes, precedence, opacity); }
 }
 
@@ -87,7 +71,7 @@ Object.assign(ReplacementNode.prototype, restoreMixins);
 
 export default ReplacementNode;
 
-function findRewritableNode(nonTerminalNode) {
+function retrieveRewritableNode(nonTerminalNode) {
   let rewritableNode = null;
 
   const nodeRewritable = nonTerminalNode.isRewritable();
@@ -103,7 +87,7 @@ function findRewritableNode(nonTerminalNode) {
       if (singleChildNodeNonTerminalNode) {
         const nonTerminalNode = singleChildNode; ///
 
-        rewritableNode = findRewritableNode(nonTerminalNode);
+        rewritableNode = retrieveRewritableNode(nonTerminalNode);
       }
     }
   }

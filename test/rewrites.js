@@ -18,6 +18,121 @@ describe("Rewrites", () => {
     }
   ];
 
+  describe.only("real world case", () => {
+    let bnf = `
+  
+       S ::= ( A ... <END_OF_LINE> ) ;
+        
+       A ::= A "iff" A
+        
+           | E
+                   
+           ;
+          
+       E ::= T "=" T ;
+          
+       T ::= T "+" T
+        
+           | "-"<NO_WHITESPACE>T (102)
+                   
+           | "z"
+                   
+           ;
+          
+    `;
+
+    let node,
+        rules,
+        tokens;
+
+    before(() => {
+      rules = rulesFromBNF(bnf);
+
+      rules = eliminateLeftRecursion(rules);  ///
+
+      const rewrittenBNF = rewrittenBNFFromRules(rules);
+
+      bnf = rewrittenBNF;  ///
+    });
+
+    it("is rewritten", () => {
+      assert.isTrue(compareParseTreeStrings(bnf, `
+                                                                                          
+        S  ::= ( A ... <END_OF_LINE> ) ;
+        
+        A  ::= _A ;
+        
+        E  ::= T "=" T ;
+        
+        T  ::= _T ;
+        
+        _A ::= A_ A~? ;
+        
+        A_ ::= _E ;
+        
+        A~ ::= "iff" _A ;
+        
+        _T ::= T_ T~? ;
+        
+        T_ ::= "-" <NO_WHITESPACE> _T (102)
+            
+             | "z"
+        
+             ;
+        
+        T~ ::= "+" _T ;
+        
+        _E ::= _T "=" _T ;
+        
+     `));
+    });
+
+    describe("content with one token", () => {
+      const content = `--z = z
+`;
+
+      before(() => {
+        tokens = tokensFromEntriesAndContent(BasicLexer, entries, content);
+
+        node = nodeFromRulesAndTokens(BasicParser, rules, tokens);
+      });
+
+      it("results in the requisite parse tree" , () => {
+        assert.isTrue(checkParentNodes(node));
+
+        assert.isTrue(checkDescendentNodes(node));
+
+        const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
+
+        assert.isTrue(compareParseTreeStrings(parseTreeString, `
+                                        
+                                                                                                                     S [0]                                 
+                                                                                                                       |                                   
+                                                                                         ------------------------------------------------------------      
+                                                                                         |                                                          |      
+                                                                                       A [0]                                                  <END_OF_LINE>
+                                                                                         |                                                                 
+                                                                                       E [0]                                                               
+                                                                                         |                                                                 
+                                              --------------------------------------------------------------------------------------                       
+                                              |                                                                |                   |                       
+                                         T [0] (102)                                                  "="[unassigned] [0]        T [0]                     
+                                              |                                                                                    |                       
+                   -------------------------------------------------------                                                "z"[unassigned] [0]              
+                   |                 |                                   |                                                                                 
+          "-"[unassigned] [0] <NO_WHITESPACE>                       T [0] (102)                                                                            
+                                                                         |                                                                                 
+                                                       -------------------------------------                                                               
+                                                       |                 |                 |                                                               
+                                              "-"[unassigned] [0] <NO_WHITESPACE>        T [0]                                                             
+                                                                                           |                                                               
+                                                                                  "z"[unassigned] [0]                                                      
+                                          
+       `));
+      });
+    });
+  });
+
   describe("a cycle of length one", () => {
     let bnf = `
   
