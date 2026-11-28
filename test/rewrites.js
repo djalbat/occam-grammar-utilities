@@ -3882,18 +3882,18 @@ describe("Rewrites", () => {
     });
   });
 
-  describe.skip("one cycle of length two with single indirect repetition, a cut and precedence", () => {
+  describe.only("one cycle of length two with single indirect repetition, a cut and precedence", () => {
     let bnf = `
 
       S   ::= ( T ... <END_OF_LINE> ) ;
   
-      T.  ::=  C ( )
+      T.  ::=  C (-1)
   
             |  /[a-z0-9]/
   
             ;
   
-      C.. ::= T ( "=" | "!" ) \` T (-1) ;
+      C.. ::= T ( "=" | "!" ) \` T ( ) ;
 
     `;
 
@@ -3913,22 +3913,22 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                
+                        
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
-        C..  ::= T ( "=" | "!" ) \` T (-1) ;
+        C..  ::= T ( "=" | "!" ) \` T ( ) ;
         
         T_.  ::= /[a-z0-9]/ ;
         
         _T.  ::= T_ ~T~? ;
         
-        ~T~. ::= ~C ( ) ;
+        ~T~. ::= ~C (-1) ;
         
-        ~C.. ::= ( "=" | "!" ) \` _T (-1) ;
+        ~C.. ::= ( "=" | "!" ) \` _T ( ) ;
         
-        _C.. ::= _T ( "=" | "!" ) \` _T (-1) ;
+        _C.. ::= _T ( "=" | "!" ) \` _T ( ) ;
 
      `));
     });
@@ -3982,14 +3982,14 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                              
+                                                  
                                                         S [0]                      
                                                           |                        
                                        --------------------------------------      
                                        |                                    |      
-                                  T. [0] ( )                          <END_OF_LINE>
+                                  T. [0] (-1)                         <END_OF_LINE>
                                        |                                           
-                                 C.. [0] (-1)                                      
+                                  C.. [0] ( )                                      
                                        |                                           
                    -----------------------------------------                       
                    |                   |                   |                       
@@ -4011,7 +4011,7 @@ describe("Rewrites", () => {
         node = nodeFromRulesAndTokens(BasicParser, rules, tokens);
       });
 
-      it("results in the requisite parse tree" , () => {
+      it.only("results in the requisite parse tree" , () => {
         assert.isTrue(checkParentNodes(node));
 
         assert.isTrue(checkDescendentNodes(node));

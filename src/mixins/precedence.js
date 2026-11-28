@@ -19,11 +19,11 @@ function rewrite(state) {
 function balance() {
   let nonTerminalNode = this; ///
 
-  nonTerminalNode.tiltLeft();
+  this.tiltLeft();
 
-  nonTerminalNode.tiltRight();
+  this.tiltRight();
 
-  const whollyUnprecedented = isWhollyUnprecedented(nonTerminalNode);
+  const whollyUnprecedented = this.isWhollyUnprecedented();
 
   if (whollyUnprecedented) {
     nonTerminalNode = null;
@@ -51,8 +51,8 @@ function tiltRight() {
 function tiltLeftPass() {
   let changed = false;
 
-  this.forEachNonSingularDescendantNonTerminalNode((nonSingularDescendantNonTerminalNode) => {
-    changed = nonSingularDescendantNonTerminalNode.tiltLeftPass() || changed;
+  this.forEachChildNonTerminalNode((childNonTerminalNode) => {
+    changed = childNonTerminalNode.tiltLeftPass() || changed;
   });
 
   const rightLeaning = this.isRightLeaning();
@@ -69,20 +69,17 @@ function tiltLeftPass() {
 function tiltRightPass() {
   let changed = false;
 
-  this.forEachNonSingularDescendantNonTerminalNode((nonSingularDescendantNonTerminalNode) => {
-    changed = nonSingularDescendantNonTerminalNode.tiltRightPass() || changed;
+  this.forEachChildNonTerminalNode((childNonTerminalNode) => {
+    changed = childNonTerminalNode.tiltRightPass() || changed;
   });
 
-  const leftLeaning = this.isLeftLeaning();
+  const leftLeaning = this.isLeftLeaning(),
+        unprecedented = this.isUnprecedented();
 
-  if (leftLeaning) {
-    const unprecedented = isUnprecedented(this);
+  if (leftLeaning && unprecedented) {
+    changed = true;
 
-    if (unprecedented) {
-      changed = true;
-
-      this.leanRight();
-    }
+    this.leanRight();
   }
 
   return changed;
@@ -360,24 +357,6 @@ function rotateRight(leftLeaningNode, leftRightLeaningNode, leftLeaningAscendant
   this.precedence = precedence;
 }
 
-function removeAllButFirstChildNode() {
-  const multiplicity = this.getMultiplicity(),
-        startIndex = 1,
-        deleteCount = (multiplicity - 1),
-        removedChildNodes = this.spliceChildNodes(startIndex, deleteCount);
-
-  return removedChildNodes;
-}
-
-function removeAllButLastChildNode() {
-  const multiplicity = this.getMultiplicity(),
-        startIndex = 0,
-        deleteCount = (multiplicity - 1),
-        removedChildNodes = this.spliceChildNodes(startIndex, deleteCount);
-
-  return removedChildNodes;
-}
-
 function forEachChildNonTerminalNode(callback) {
   this.forEachChildNode((childNode) => {
     const childNodeNonTerminalNode = childNode.isNonTerminalNode();
@@ -390,34 +369,38 @@ function forEachChildNonTerminalNode(callback) {
   });
 }
 
-function forEachNonSingularDescendantNonTerminalNode(callback) {
-  this.forEachChildNonTerminalNode((childNonTerminalNode) => {
-    let nonSingularDescendantNonTerminalNode = null,
-        descendantNonTerminalNode = childNonTerminalNode;
+function removeAllButLastChildNode() {
+  const multiplicity = this.getMultiplicity(),
+        startIndex = 0,
+        deleteCount = (multiplicity - 1),
+        removedChildNodes = this.spliceChildNodes(startIndex, deleteCount);
 
-    while (true) {
-      const singular = descendantNonTerminalNode.isSingular();
+  return removedChildNodes;
+}
 
-      if (!singular) {
-        nonSingularDescendantNonTerminalNode = descendantNonTerminalNode; ///
+function removeAllButFirstChildNode() {
+  const multiplicity = this.getMultiplicity(),
+        startIndex = 1,
+        deleteCount = (multiplicity - 1),
+        removedChildNodes = this.spliceChildNodes(startIndex, deleteCount);
 
-        break;
-      }
+  return removedChildNodes;
+}
 
-      const singleChildNode = descendantNonTerminalNode.getSingleChildNode(),
-            singleChildNodeTerminalNode = singleChildNode.isTerminalNode();
+function isWhollyUnprecedented() {
+  let whollyUnprecedented = false;
 
-      if (singleChildNodeTerminalNode) {
-        break;
-      }
+  const unprecedented = this.isUnprecedented();
 
-      descendantNonTerminalNode = singleChildNode; ///
-    }
+  if (unprecedented) {
+    whollyUnprecedented = true;
+  } else {
+    this.forEachChildNonTerminalNode((childNonTerminalNode) => {
+      whollyUnprecedented = whollyUnprecedented || childNonTerminalNode.isWhollyUnprecedented();
+    });
+  }
 
-    if (nonSingularDescendantNonTerminalNode !== null) {
-      callback(nonSingularDescendantNonTerminalNode);
-    }
-  });
+  return whollyUnprecedented;
 }
 
 const precedenceMixins = {
@@ -436,38 +419,10 @@ const precedenceMixins = {
   leanRight,
   rotateLeft,
   rotateRight,
+  forEachChildNonTerminalNode,
   removeAllButFirstChildNode,
   removeAllButLastChildNode,
-  forEachChildNonTerminalNode,
-  forEachNonSingularDescendantNonTerminalNode
+  isWhollyUnprecedented
 };
 
 export default precedenceMixins;
-
-function isUnprecedented(nonTerminalNode) {
-  let unprecedented = false;
-
-  const intervening = nonTerminalNode.isIntervening();
-
-  if (!intervening) {
-    unprecedented = nonTerminalNode.isUnprecedented();
-  }
-
-  return unprecedented;
-}
-
-function isWhollyUnprecedented(nonTerminalNode) {
-  let whollyUnprecedented = false;
-
-  const unprecedented = isUnprecedented(nonTerminalNode);
-
-  if (unprecedented) {
-    whollyUnprecedented = true;
-  } else {
-    nonTerminalNode.forEachChildNonTerminalNode((childNonTerminalNode) => {
-      whollyUnprecedented = whollyUnprecedented || isWhollyUnprecedented(childNonTerminalNode);
-    });
-  }
-
-  return whollyUnprecedented;
-}
