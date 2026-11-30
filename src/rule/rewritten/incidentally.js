@@ -2,14 +2,14 @@
 
 import { Rule } from "occam-parsers";
 
-import RewrittenNode from "../../node/rewritten";
+import IncidentallyRewrittenNode from "../../node/rewritten/incidentally";
 
 import { rewrittenRuleNameFromRuleName } from "../../utilities/ruleName";
 import { incidentallyRewrittenDefinitionsFromDefinitions } from "../../definition/rewritten/incidentally";
 
 export default class IncidentallyRewrittenRule extends Rule {
   NonTerminalNodeFromRuleName(ruleName, state) {
-    const NonTerminalNode = RewrittenNode; ///
+    const NonTerminalNode = IncidentallyRewrittenNode; ///
 
     return NonTerminalNode;
   }

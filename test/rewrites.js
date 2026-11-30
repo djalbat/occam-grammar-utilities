@@ -32,8 +32,8 @@ describe("Rewrites", () => {
     `;
 
     let node,
-        rules,
-        tokens;
+      rules,
+      tokens;
 
     before(() => {
       rules = rulesFromBNF(bnf);
