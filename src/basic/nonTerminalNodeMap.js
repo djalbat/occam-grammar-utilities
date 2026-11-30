@@ -2,6 +2,8 @@
 
 import { NonTerminalNode } from "occam-parsers";
 
+class R extends NonTerminalNode { static fromRuleNameChildNodesPrecedenceAndOpacity(ruleName, childNodes, precedence, opacity) { return NonTerminalNode.fromRuleNameChildNodesPrecedenceAndOpacity(R, ruleName, childNodes, precedence, opacity); } }
+
 class T extends NonTerminalNode { static fromRuleNameChildNodesPrecedenceAndOpacity(ruleName, childNodes, precedence, opacity) { return NonTerminalNode.fromRuleNameChildNodesPrecedenceAndOpacity(T, ruleName, childNodes, precedence, opacity); } }
 
 class S extends NonTerminalNode { static fromRuleNameChildNodesPrecedenceAndOpacity(ruleName, childNodes, precedence, opacity) { return NonTerminalNode.fromRuleNameChildNodesPrecedenceAndOpacity(S, ruleName, childNodes, precedence, opacity); } }
@@ -37,6 +39,7 @@ class Y extends NonTerminalNode { static fromRuleNameChildNodesPrecedenceAndOpac
 class Z extends NonTerminalNode { static fromRuleNameChildNodesPrecedenceAndOpacity(ruleName, childNodes, precedence, opacity) { return NonTerminalNode.fromRuleNameChildNodesPrecedenceAndOpacity(Z, ruleName, childNodes, precedence, opacity); } }
 
 const NonTerminalNodeMap = {
+  R,
   T,
   A,
   B,

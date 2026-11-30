@@ -34,14 +34,22 @@ export default class IndirectlyRewrittenRule extends Rule {
     const ruleName = rule.getName(),
           indirectRuleName = indirectRule.getName(),
           indirectRuleReducible = isRuleReducible(indirectRule, context),
-          indirectlyRewrittenDefinition = indirectRuleReducible ?
-                                            IndirectlyRewrittenDefinition.fromRuleNameAndIndirectRuleName(ruleName, indirectRuleName, context) :
-                                              IndirectlyRewrittenDefinition.fromIndirectRuleNameAndRuleName(indirectRuleName, ruleName, context),
-          rewrittenRuleName = rewrittenRuleNameFromRuleName(ruleName),
+          indirectlyRewrittenDefinition = IndirectlyRewrittenDefinition.fromRuleNameAndIndirectRuleName(ruleName, indirectRuleName, context),
+          indirectlyRewrittenDefinitions = [
+            indirectlyRewrittenDefinition
+          ];
+
+    if (indirectRuleReducible) {
+      const indirectlyRewrittenDefinition = IndirectlyRewrittenDefinition.fromIndirectRuleName(indirectRuleName, context);
+
+      indirectlyRewrittenDefinitions.push(indirectlyRewrittenDefinition);
+    }
+
+    const rewrittenRuleName = rewrittenRuleNameFromRuleName(ruleName),
           name = rewrittenRuleName, ///
           opacity = rule.getOpacity(),
           definitions = [
-            indirectlyRewrittenDefinition
+            ...indirectlyRewrittenDefinitions
           ],
           indirectlyRewrittenRule = new IndirectlyRewrittenRule(name, opacity, definitions);
 

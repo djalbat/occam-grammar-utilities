@@ -57,7 +57,7 @@ describe("Languages", () => {
 
       it("is rewritten", () => {
         assert.isTrue(compareParseTreeStrings(bnf, `
-                              
+                                        
           term       ::= _term ;
           
           argument   ::= term ( )
@@ -76,7 +76,11 @@ describe("Languages", () => {
           
                        ;
           
-          _term      ::= ( term_ | _argument_ ) argument~? ;
+          _term      ::= term_ argument~?
+              
+                       | _argument_ argument~
+          
+                       ;
           
           _argument_ ::= _type ( ) ;
           
@@ -96,7 +100,7 @@ describe("Languages", () => {
           
           _type      ::= . ;
           
-          _variable  ::= . ;                       
+          _variable  ::= . ;
 
        `));
       });
@@ -149,7 +153,7 @@ describe("Languages", () => {
 
       it("is rewritten", () => {
         assert.isTrue(compareParseTreeStrings(bnf, `
-                                                          
+                                                                    
           statement      ::= _statement ;
           
           metaArgument   ::= statement ( )
@@ -170,7 +174,11 @@ describe("Languages", () => {
           
                            ;
           
-          _statement     ::= ( statement_ | _metaArgument_ ) metaArgument~? ;
+          _statement     ::= statement_ metaArgument~?
+              
+                           | _metaArgument_ metaArgument~
+          
+                           ;
           
           _metaArgument_ ::= _metaType ( ) ;
           
@@ -283,7 +291,7 @@ describe("Languages", () => {
 
       it("is rewritten", () => {
         assert.isTrue(compareParseTreeStrings(bnf, `
-                                
+                                          
           step.          ::= ( ( term | statement ) ... <END_OF_LINE> ) ;
           
           statement      ::= _statement ;
@@ -326,7 +334,11 @@ describe("Languages", () => {
           
                            ;
           
-          _term          ::= ( term_ | _argument_ ) argument~? ;
+          _term          ::= term_ argument~?
+              
+                           | _argument_ argument~
+          
+                           ;
           
           _argument_     ::= _type ( ) ;
           
@@ -348,7 +360,11 @@ describe("Languages", () => {
           
                            ;
           
-          _statement     ::= ( statement_ | _metaArgument_ ) metaArgument~? ;
+          _statement     ::= statement_ metaArgument~?
+              
+                           | _metaArgument_ metaArgument~
+          
+                           ;
           
           _metaArgument_ ::= _metaType ( ) ;
           

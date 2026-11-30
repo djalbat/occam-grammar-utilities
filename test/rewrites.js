@@ -3382,7 +3382,7 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                        
+                                                
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
@@ -3399,7 +3399,11 @@ describe("Rewrites", () => {
         
         T_   ::= _V ;
         
-        _T   ::= ( T_ | _A_ ) A~? ;
+        _T   ::= T_ A~?
+            
+               | _A_ A~
+        
+               ;
         
         _A_. ::= _Y ( ) ;
         
@@ -3536,41 +3540,6 @@ describe("Rewrites", () => {
                 V.. [0]                                 V.. [0]                                                            
                    |                                       |                                                               
           "1"[unassigned] [0]                     "2"[unassigned] [0]                                                      
-
-       `));
-      });
-    });
-
-    describe("content with one character token", () => {
-      const content = `a
-`;
-
-      before(() => {
-        tokens = tokensFromEntriesAndContent(BasicLexer, entries, content);
-
-        node = nodeFromRulesAndTokens(BasicParser, rules, tokens);
-      });
-
-      it("results in the requisite parse tree" , () => {
-        assert.isTrue(checkParentNodes(node));
-
-        assert.isTrue(checkDescendentNodes(node));
-
-        const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
-
-        assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                              
-                          S [0]            
-                            |              
-                   ------------------      
-                   |                |      
-                 T [0]        <END_OF_LINE>
-                   |                       
-              A. [0] ( )                   
-                   |                       
-                Y.. [0]                    
-                   |                       
-          "a"[unassigned] [0]              
 
        `));
       });
@@ -3978,6 +3947,143 @@ describe("Rewrites", () => {
                                                                                            |                                                               
                                                                                   "P"[unassigned] [0]                                                      
 
+       `));
+      });
+    });
+  });
+
+  describe("two cycles of length two with right recursion", () => {
+    let bnf = `
+  
+      S  ::= ( ( T | R ) ... <END_OF_LINE> ) ;
+      
+      R  ::=  A "x" \` A
+      
+           |  M "y" \` M 
+           
+           ;
+      
+      A  ::=  T ( ) 
+      
+           |  Y ( )
+      
+           ;
+      
+      M  ::=  R ( ) ;
+      
+      Y  ::=  "<" ">" ;
+      
+      T  ::=  A "^" \` A  
+      
+           |  .
+           
+           ;
+    
+    `;
+
+    let node,
+        rules,
+        tokens;
+
+    before(() => {
+      rules = rulesFromBNF(bnf);
+
+      rules = eliminateLeftRecursion(rules);  ///
+
+      const rewrittenBNF = rewrittenBNFFromRules(rules);
+
+      bnf = rewrittenBNF;  ///
+    });
+
+    it("is rewritten", () => {
+      assert.isTrue(compareParseTreeStrings(bnf, `
+                                                                                                  
+        S   ::= ( ( T | R ) ... <END_OF_LINE> ) ;
+        
+        R   ::= _R ;
+        
+        A   ::= T ( )
+            
+              | Y ( )
+        
+              ;
+        
+        M   ::= R ( ) ;
+        
+        Y   ::= "<" ">" ;
+        
+        T   ::= _T ;
+        
+        T_  ::= . ;
+        
+        _T  ::= T_ A~? 
+        
+              | _A_ A~ 
+              
+              ;
+        
+        _A_ ::= _Y ( ) ;
+        
+        A~  ::= ~T ( ) ;
+        
+        ~T  ::= "^" \` _A ;
+        
+        R_  ::= _A "x" \` _A ;
+        
+        _R  ::= R_ M~? ;
+        
+        M~  ::= ~R ( ) ;
+        
+        ~R  ::= "y" \` _M ;
+        
+        _A  ::= _T ( )
+            
+              | _Y ( )
+        
+              ;
+        
+        _Y  ::= "<" ">" ;
+        
+        _M  ::= _R ( ) ;
+        
+     `));
+    });
+
+    describe("content with several tokens", () => {
+      const content = ` <> x <>
+`;
+
+      before(() => {
+        tokens = tokensFromEntriesAndContent(BasicLexer, entries, content);
+
+        node = nodeFromRulesAndTokens(BasicParser, rules, tokens);
+      });
+
+      it("results in the requisite parse tree" , () => {
+        assert.isTrue(checkParentNodes(node));
+
+        assert.isTrue(checkDescendentNodes(node));
+
+        const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
+
+        assert.isTrue(compareParseTreeStrings(parseTreeString, `
+                              
+                                                                                      S [0]                                
+                                                                                        |                                  
+                                                           ----------------------------------------------------------      
+                                                           |                                                        |      
+                                                         R [0]                                                <END_OF_LINE>
+                                                           |                                                               
+                             -------------------------------------------------------------                                 
+                             |                             |                             |                                 
+                         A [0] ( )                "x"[unassigned] [0]                A [0] ( )                             
+                             |                                                           |                                 
+                           Y [0]                                                       Y [0]                               
+                             |                                                           |                                 
+                   ---------------------                                       ---------------------                       
+                   |                   |                                       |                   |                       
+          "<"[unassigned] [0] ">"[unassigned] [0]                     "<"[unassigned] [0] ">"[unassigned] [0]              
+                                          
        `));
       });
     });

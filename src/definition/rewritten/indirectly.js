@@ -2,7 +2,7 @@
 
 import { Definition } from "occam-parsers";
 
-import { ruleNamePartFromRuleName, optionalPartPartFromPart, choiceOfPartsPartFromParts } from "../../utilities/part";
+import { ruleNamePartFromRuleName, optionalPartPartFromPart } from "../../utilities/part";
 import { reducedRuleNameFromRuleName,
          repeatedRuleNameFromIndirectRuleName,
          intermediateRepeatedRuleNameFromRuleName,
@@ -25,43 +25,29 @@ export default class IndirectlyRewrittenDefinition extends Definition {
     return indirectlyRewrittenDefinition;
   }
 
-  static fromRuleNameAndIndirectRuleName(ruleName, indirectRuleName, context) {
-    const reducedRuleName = reducedRuleNameFromRuleName(ruleName),
-          indirectlyReducedRuleName = indirectlyReducedRuleNameFromIndirectRuleName(indirectRuleName),
-          reduceddRuleNamePart = ruleNamePartFromRuleName(reducedRuleName),
-          indirectlyReducedRuleNamePart = ruleNamePartFromRuleName(indirectlyReducedRuleName);
-
-    let parts;
-
-    parts = [
-      reduceddRuleNamePart,
-      indirectlyReducedRuleNamePart
-    ];
-
-    const choiceOfPartsPart = choiceOfPartsPartFromParts(parts),
+  static fromIndirectRuleName(indirectRuleName, context) {
+    const indirectlyReducedRuleName = indirectlyReducedRuleNameFromIndirectRuleName(indirectRuleName),
           repeatedRuleName = repeatedRuleNameFromIndirectRuleName(indirectRuleName),
+          indirectlyReducedRuleNamePart = ruleNamePartFromRuleName(indirectlyReducedRuleName),
           repeatedRuleNamePart = ruleNamePartFromRuleName(repeatedRuleName),
-          optionalInindirectlyDirectlyRepeatedRuleNamePartPart = optionalPartPartFromPart(repeatedRuleNamePart);
-
-    parts = [
-      choiceOfPartsPart,
-      optionalInindirectlyDirectlyRepeatedRuleNamePartPart
-    ];
-
-    const precedence = null,
+          parts = [
+            indirectlyReducedRuleNamePart,
+            repeatedRuleNamePart
+          ],
+          precedence = null,
           indirectlyRewrittenDefinition = new IndirectlyRewrittenDefinition(parts, precedence);
 
     return indirectlyRewrittenDefinition;
   }
 
-  static fromIndirectRuleNameAndRuleName(indirectRuleName, ruleName, context) {
+  static fromRuleNameAndIndirectRuleName(ruleName, indirectRuleName, context) {
     const reducedRuleName = reducedRuleNameFromRuleName(ruleName),
           repeatedRuleName = repeatedRuleNameFromIndirectRuleName(indirectRuleName),
-          reducedRuleNamePart = ruleNamePartFromRuleName(reducedRuleName),
+          reduceddRuleNamePart = ruleNamePartFromRuleName(reducedRuleName),
           repeatedRuleNamePart = ruleNamePartFromRuleName(repeatedRuleName),
           optionalInindirectlyDirectlyRepeatedRuleNamePartPart = optionalPartPartFromPart(repeatedRuleNamePart),
           parts = [
-            reducedRuleNamePart,
+            reduceddRuleNamePart,
             optionalInindirectlyDirectlyRepeatedRuleNamePartPart
           ],
           precedence = null,
