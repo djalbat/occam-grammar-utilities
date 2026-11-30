@@ -8,6 +8,12 @@ import { restoreChildNodes } from "../utilities/restore";
 import { ruleNameFromRewrittenRuleName } from "../utilities/ruleName";
 
 class RewrittenNode extends NonTerminalNode {
+  isolate() {
+    this.forEachChildNode((childNode) => {
+      childNode.isolate();
+    });
+  }
+
   rewrite(state) {
     const nonTerminalNode = this; ///
 

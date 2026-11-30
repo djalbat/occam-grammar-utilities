@@ -4352,6 +4352,43 @@ describe("Rewrites", () => {
      `));
     });
 
+    describe("content with brackets", () => {
+      const content = `(3)
+`;
+
+      before(() => {
+        tokens = tokensFromEntriesAndContent(BasicLexer, entries, content);
+
+        node = nodeFromRulesAndTokens(BasicParser, rules, tokens);
+      });
+
+      it("results in the requisite parse tree" , () => {
+        assert.isTrue(checkParentNodes(node));
+
+        assert.isTrue(checkDescendentNodes(node));
+
+        const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
+
+        assert.isTrue(compareParseTreeStrings(parseTreeString, `
+                                                                              
+                                                        S [0]                      
+                                                          |                        
+                                       --------------------------------------      
+                                       |                                    |      
+                                    T. [0]                            <END_OF_LINE>
+                                       |                                           
+                                    B.. [0]                                        
+                                       |                                           
+                   -----------------------------------------                       
+                   |                   |                   |                       
+          "("[unassigned] [0]       T. [0]        ")"[unassigned] [0]              
+                                       |                                           
+                              "3"[unassigned] [0]                                  
+                              
+       `));
+      });
+    });
+
     describe("content with negation", () => {
       const content = `!3
 `;
@@ -4463,7 +4500,7 @@ describe("Rewrites", () => {
       });
     });
 
-    describe.skip("content with a bracketed comparison", () => {
+    describe("content with a bracketed comparison", () => {
       const content = `(x=3)
 `;
 
@@ -4481,7 +4518,7 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                                                          
+                                                                    
                                                                                       S [0]                                
                                                                                         |                                  
                                                            ----------------------------------------------------------      
@@ -4492,7 +4529,7 @@ describe("Rewrites", () => {
                                                            |                                                               
                    ---------------------------------------------------------------------------------                       
                    |                                       |                                       |                       
-          "("[unassigned] [0]                         T. [0] (-2)                         ")"[unassigned] [0]              
+          "("[unassigned] [0]                        T. [0] ((-2))                         ")"[unassigned] [0]              
                                                            |                                                               
                                                       C.. [0] ( )                                                          
                                                            |                                                               
@@ -4678,7 +4715,7 @@ describe("Rewrites", () => {
       });
     });
 
-    describe.skip("content with disjunction and bracketsd comparison", () => {
+    describe("content with disjunction and bracketsd comparison", () => {
       const content = `3!(2=1)
 `;
 
@@ -4696,7 +4733,7 @@ describe("Rewrites", () => {
         const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
 
         assert.isTrue(compareParseTreeStrings(parseTreeString, `
-                                                                                                            
+                                                                                                                      
                                                                                                           S [0]                                                    
                                                                                                             |                                                      
                                                            --------------------------------------------------------------------------------------------------      
@@ -4713,7 +4750,7 @@ describe("Rewrites", () => {
                                                                                                    |                                                               
                                                            ---------------------------------------------------------------------------------                       
                                                            |                                       |                                       |                       
-                                                  "("[unassigned] [0]                         T. [0] (-2)                         ")"[unassigned] [0]              
+                                                  "("[unassigned] [0]                       T. [0] ((-2))                         ")"[unassigned] [0]              
                                                                                                    |                                                               
                                                                                               C.. [0] ( )                                                          
                                                                                                    |                                                               
