@@ -2367,6 +2367,107 @@ describe("Rewrites", () => {
     });
   });
 
+  describe("a cycle of length two with an isolsated incidental rule name part", () => {
+    let bnf = `
+  
+      S  ::= ( T ... <END_OF_LINE> ) ;
+      
+      T  ::= "(" (A) ")" 
+       
+           |  V
+      
+           ;        
+      
+      A  ::=  T ( ) 
+      
+           |  Y ( ) 
+      
+           ;
+      
+      Y. ::=  /[a-z]/ ;
+      
+      V. ::= /[A-Z]/ ;
+              
+    `;
+
+    let node,
+        rules,
+        tokens;
+
+    before(() => {
+      rules = rulesFromBNF(bnf);
+
+      rules = eliminateLeftRecursion(rules);  ///
+
+      const rewrittenBNF = rewrittenBNFFromRules(rules);
+
+      bnf = rewrittenBNF;  ///
+    });
+
+    it("is rewritten", () => {
+      assert.isTrue(compareParseTreeStrings(bnf, `
+                                                                                  
+        S  ::= ( T ... <END_OF_LINE> ) ;
+        
+        T  ::= "(" (A) ")"
+            
+             | V
+        
+             ;
+        
+        A  ::= T ( )
+            
+             | Y ( )
+        
+             ;
+        
+        Y. ::= /[a-z]/ ;
+        
+        V. ::= /[A-Z]/ ;
+        
+     `));
+    });
+
+    describe("content with three tokens", () => {
+      const content = `(P)
+`;
+
+      before(() => {
+        tokens = tokensFromEntriesAndContent(BasicLexer, entries, content);
+
+        node = nodeFromRulesAndTokens(BasicParser, rules, tokens);
+      });
+
+      it("results in the requisite parse tree" , () => {
+        assert.isTrue(checkParentNodes(node));
+
+        assert.isTrue(checkDescendentNodes(node));
+
+        const parseTreeString = parseTreeStringFromNodeAndTokens(node, tokens);
+
+        assert.isTrue(compareParseTreeStrings(parseTreeString, `
+                                        
+                                                        S [0]                      
+                                                          |                        
+                                       --------------------------------------      
+                                       |                                    |      
+                                     T [0]                            <END_OF_LINE>
+                                       |                                           
+                   -----------------------------------------                       
+                   |                   |                   |                       
+          "("[unassigned] [0]     A [0] (( ))     ")"[unassigned] [0]              
+                                       |                                           
+                                     T [0]                                         
+                                       |                                           
+                                    V. [0]                                         
+                                       |                                           
+                              "P"[unassigned] [0]                                  
+                                          
+       `));
+      });
+    });
+  });
+
   describe("a cycle of length two with right recursion, a cut and intermediate recursion", () => {
     let bnf = `
   
