@@ -530,21 +530,21 @@ describe("Languages", () => {
       
       bracketedTerm           ::=  "(" term ")" ; 
       
-      comparisonTerm          ::=  term ( "==" | "!=" ) term (-2) ; 
+      comparisonTerm          ::=  term ( "==" | "!=" ) term ( ) ; 
       
-      logicalTerm             ::=  term ( "||" | "&&" ) term (-1) ; 
+      logicalTerm             ::=  term ( "||" | "&&" ) term ( ) ; 
   
-      negatedTerm             ::=  "!"<NO_WHITESPACE>term (-3) ; 
+      negatedTerm             ::=  "!"<NO_WHITESPACE>term ( ) ; 
       
   
       
       term                    ::=  bracketedTerm
       
-                                |  comparisonTerm ( ) 
+                                |  comparisonTerm (-2) 
       
-                                |  logicalTerm  ( )
+                                |  logicalTerm  (-1)
       
-                                |  negatedTerm ( ) 
+                                |  negatedTerm (3) 
       
                                 |  primitive 
       
@@ -618,7 +618,7 @@ describe("Languages", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                      
+                              
         document              ::= ( importStatement | procedure | error )+ ;
         
         procedure             ::= "export"? type label <NO_WHITESPACE> "(" parameters? ")" returnBlock ;
@@ -737,11 +737,11 @@ describe("Languages", () => {
         
         bracketedTerm         ::= "(" term ")" ;
         
-        comparisonTerm        ::= term ( "==" | "!=" ) term (-2) ;
+        comparisonTerm        ::= term ( "==" | "!=" ) term ( ) ;
         
-        logicalTerm           ::= term ( "||" | "&&" ) term (-1) ;
+        logicalTerm           ::= term ( "||" | "&&" ) term ( ) ;
         
-        negatedTerm           ::= "!" <NO_WHITESPACE> term (-3) ;
+        negatedTerm           ::= "!" <NO_WHITESPACE> term ( ) ;
         
         term                  ::= _term ;
         
@@ -801,11 +801,11 @@ describe("Languages", () => {
         
                                 ;
         
-        error.                ::= . ;        
+        error.                ::= . ;
         
         term_                 ::= _bracketedTerm
             
-                                | _negatedTerm ( )
+                                | _negatedTerm (3)
             
                                 | _primitive
             
@@ -815,23 +815,23 @@ describe("Languages", () => {
         
         _term                 ::= term_ ~term~? ;
         
-        ~term~                ::= ~comparisonTerm ( )
+        ~term~                ::= ~comparisonTerm (-2)
             
-                                | ~logicalTerm ( )
+                                | ~logicalTerm (-1)
         
                                 ;
         
-        ~comparisonTerm       ::= ( "==" | "!=" ) _term (-2) ;
+        ~comparisonTerm       ::= ( "==" | "!=" ) _term ( ) ;
         
-        ~logicalTerm          ::= ( "||" | "&&" ) _term (-1) ;
+        ~logicalTerm          ::= ( "||" | "&&" ) _term ( ) ;
         
         _bracketedTerm        ::= "(" _term ")" ;
         
-        _comparisonTerm       ::= _term ( "==" | "!=" ) _term (-2) ;
+        _comparisonTerm       ::= _term ( "==" | "!=" ) _term ( ) ;
         
-        _logicalTerm          ::= _term ( "||" | "&&" ) _term (-1) ;
+        _logicalTerm          ::= _term ( "||" | "&&" ) _term ( ) ;
         
-        _negatedTerm          ::= "!" <NO_WHITESPACE> _term (-3) ;
+        _negatedTerm          ::= "!" <NO_WHITESPACE> _term ( ) ;
         
         _primitive            ::= [string-literal]
             

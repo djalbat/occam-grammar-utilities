@@ -4282,9 +4282,9 @@ describe("Rewrites", () => {
         
             ;
                   
-      C.. ::= T ( "=" | "!" ) \` T ( ) ;
-  
       B.. ::= "(" (T) ")" ;
+  
+      C.. ::= T ( "=" | "!" ) \` T ( ) ;
   
       N.. ::= "!"<NO_WHITESPACE>T ( ) ;
         
@@ -4308,14 +4308,14 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                
+                                                        
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
-        C..  ::= T ( "=" | "!" ) \` T ( ) ;
-        
         B..  ::= "(" (T) ")" ;
+        
+        C..  ::= T ( "=" | "!" ) \` T ( ) ;
         
         N..  ::= "!" <NO_WHITESPACE> T ( ) ;
         
