@@ -10,12 +10,12 @@ const { rewrittenBNFFromRules } = require("./helpers/bnf");
 const { rulesFromBNF } = parserUtilities,
       { compareParseTreeStrings } = testUtilities;
 
-describe.only("Languages", () => {
+describe("Languages", () => {
   describe("Nonimal", () => {
     describe("term", () => {
       let bnf = `
 
-        term  ::=  argument ( "÷" - DIVICE
+        term  ::=  argument ( "÷" - DIVIDE
         
                             | "×"  - MULTIPLY
                             
@@ -23,7 +23,7 @@ describe.only("Languages", () => {
                             
                             | "-"  - MINUS ) \` argument
                             
-                |  argument<NO_WHITESPACE>argument (-101)
+                |  argument<NO_WHITESPACE>argument - JUXTAPOSITION
                 
                 |  "(" (argument) ")"
                 
@@ -43,10 +43,18 @@ describe.only("Languages", () => {
 
       `;
 
+      const precedenceMap = {
+        DIVIDE: -99,
+        MULTIPLY: -99,
+        PLUS: -98,
+        MINUS: -98,
+        JUXTAPOSITION: -101
+      };
+
       let rules;
 
       before(() => {
-        rules = rulesFromBNF(bnf);
+        rules = rulesFromBNF(bnf, precedenceMap);
 
         rules = eliminateLeftRecursion(rules);  ///
 
@@ -57,12 +65,12 @@ describe.only("Languages", () => {
 
       it("is rewritten", () => {
         assert.isTrue(compareParseTreeStrings(bnf, `
-                                        
+                                                  
           term       ::= _term ;
           
-          argument   ::= term -
+          argument   ::= term - 
               
-                       | type -
+                       | type - 
           
                        ;
           
@@ -82,19 +90,19 @@ describe.only("Languages", () => {
           
                        ;
           
-          _argument_ ::= _type ( ) ;
+          _argument_ ::= _type -  ;
           
-          argument~  ::= ~term ( ) ;
+          argument~  ::= ~term -  ;
           
-          ~term      ::= ( "÷" (-99) | "×" (-99) | "+" (-98) | "-" (-98) ) \` _argument
+          ~term      ::= ( "÷" - DIVIDE | "×" - MULTIPLY | "+" - PLUS | "-" - MINUS ) \` _argument
               
-                       | <NO_WHITESPACE> _argument (-101)
+                       | <NO_WHITESPACE> _argument - JUXTAPOSITION
           
                        ;
           
-          _argument  ::= _term ( )
+          _argument  ::= _term - 
               
-                       | _type ( )
+                       | _type - 
           
                        ;
           
@@ -109,17 +117,17 @@ describe.only("Languages", () => {
     describe("statement", () => {
       let bnf = `
 
-        statement  ::=  "¬"<NO_WHITESPACE>metaArgument (10)
+        statement  ::=  "¬"<NO_WHITESPACE>metaArgument - NEGATION
         
-                     |  metaArgument ( "∧" (-9) 
+                     |  metaArgument ( "∧" - CONJUNCTION 
                     
-                                     | "∨" (-8) 
+                                     | "∨" - DISJUNCTION 
                                     
-                                     | "⇒" (-7) 
+                                     | "⇒" - IMPLIES 
                                     
-                                     | "⇐" (-7) 
+                                     | "⇐" - IMPLIED_BY 
                                     
-                                     | "𝗂𝖿𝖿" (-6) ) \` metaArgument
+                                     | "𝗂𝖿𝖿" - IF_AND_ONLY_IF ) \` metaArgument
                     
                      |  "(" (metaArgument) ")" 
                                         
@@ -127,9 +135,9 @@ describe.only("Languages", () => {
         
                      ;
                                              
-     metaArgument  ::=  statement ( ) 
+     metaArgument  ::=  statement - 
 
-                     |  metaType ( ) 
+                     |  metaType - 
                                      
                      ;
                                        
@@ -139,10 +147,19 @@ describe.only("Languages", () => {
                                        
       `;
 
+      const precedenceMap = {
+        NEGATION: 10,
+        CONJUNCTION: -9,
+        DISJUNCTION: -8,
+        IMPLIES: -7,
+        IMPLIED_BY: -7,
+        IF_AND_ONLY_IF: -6,
+      };
+
       let rules;
 
       before(() => {
-        rules = rulesFromBNF(bnf);
+        rules = rulesFromBNF(bnf, precedenceMap);
 
         rules = eliminateLeftRecursion(rules);  ///
 
@@ -153,12 +170,12 @@ describe.only("Languages", () => {
 
       it("is rewritten", () => {
         assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                    
+                                                                              
           statement      ::= _statement ;
           
-          metaArgument   ::= statement ( )
+          metaArgument   ::= statement - 
               
-                           | metaType ( )
+                           | metaType - 
           
                            ;
           
@@ -166,7 +183,7 @@ describe.only("Languages", () => {
           
           metaType       ::= . ;
           
-          statement_     ::= "¬" <NO_WHITESPACE> _metaArgument (10)
+          statement_     ::= "¬" <NO_WHITESPACE> _metaArgument - NEGATION
               
                            | "(" (_metaArgument) ")"
               
@@ -180,15 +197,15 @@ describe.only("Languages", () => {
           
                            ;
           
-          _metaArgument_ ::= _metaType ( ) ;
+          _metaArgument_ ::= _metaType -  ;
           
-          metaArgument~  ::= ~statement ( ) ;
+          metaArgument~  ::= ~statement -  ;
           
-          ~statement     ::= ( "∧" (-9) | "∨" (-8) | "⇒" (-7) | "⇐" (-7) | "𝗂𝖿𝖿" (-6) ) \` _metaArgument ;
+          ~statement     ::= ( "∧" - CONJUNCTION | "∨" - DISJUNCTION | "⇒" - IMPLIES | "⇐" - IMPLIED_BY | "𝗂𝖿𝖿" - IF_AND_ONLY_IF ) \` _metaArgument ;
           
-          _metaArgument  ::= _statement ( )
+          _metaArgument  ::= _statement - 
               
-                           | _metaType ( )
+                           | _metaType - 
           
                            ;
           
@@ -205,17 +222,17 @@ describe.only("Languages", () => {
 
         step.         ::=  ( ( term | statement ) ... <END_OF_LINE> ) ;
 
-        statement     ::=  "¬"<NO_WHITESPACE>metaArgument (10)
+        statement     ::=  "¬"<NO_WHITESPACE>metaArgument - NEGATION
         
-                        |  metaArgument ( "∧" (-9) 
+                        |  metaArgument ( "∧" - CONJUNCTION 
                         
-                                        | "∨" (-8) 
+                                        | "∨" - DISJUNCTION
                                         
-                                        | "⇒" (-7) 
+                                        | "⇒" - IMPLIES
                                         
-                                        | "⇐" (-7) 
+                                        | "⇐" - IMPLIED_BY
                                         
-                                        | "𝗂𝖿𝖿" (-6) ) \` metaArgument
+                                        | "𝗂𝖿𝖿" - IF_AND_ONLY_IF ) \` metaArgument
                                         
                                         |  equality
 
@@ -227,15 +244,15 @@ describe.only("Languages", () => {
                                      
         equality      ::=  term ( "=" | "!=" ) \` term ;
         
-        term          ::=  argument ( "÷" (-99)
+        term          ::=  argument ( "÷" - DIVIDE
             
-                                    | "×" (-99)
+                                    | "×" - MULTIPLY
                                       
-                                    | "+" (-98)
+                                    | "+" - PLUS
                                       
-                                    | "-" (-98) ) \` argument
+                                    | "-" - MINUS ) \` argument
                           
-                        |  argument<NO_WHITESPACE>argument (-101)
+                        |  argument<NO_WHITESPACE>argument - JUXTAPOSITION
                           
                         |  "𝘻𝘦𝘳𝘰"
                          
@@ -245,15 +262,15 @@ describe.only("Languages", () => {
                           
                         ;
       
-        argument      ::=  term ( ) 
+        argument      ::=  term - 
         
-                        |  type ( )
+                        |  type -
                                                
                         ;
         
-        metaArgument  ::=  statement ( ) 
+        metaArgument  ::=  statement - 
         
-                        |  metaType ( ) 
+                        |  metaType - 
                                                
                         ;
         
@@ -265,8 +282,6 @@ describe.only("Languages", () => {
                         |  "<"<NO_WHITESPACE>">"
         
                         ;
-
-
  
 
         metavariable  ::=  [name] ( <NO_WHITESPACE>"(" ( term | type | stuff ) ")" )? ;
@@ -277,10 +292,24 @@ describe.only("Languages", () => {
 
       `;
 
+      const precedenceMap = {
+        DIVIDE: -99,
+        MULTIPLY: -99,
+        PLUS: -98,
+        MINUS: -98,
+        JUXTAPOSITION: -101,
+        NEGATION: 10,
+        CONJUNCTION: -9,
+        DISJUNCTION: -8,
+        IMPLIES: -7,
+        IMPLIED_BY: -7,
+        IF_AND_ONLY_IF: -6,
+      };
+
       let rules;
 
       before(() => {
-        rules = rulesFromBNF(bnf);
+        rules = rulesFromBNF(bnf, precedenceMap);
 
         rules = eliminateLeftRecursion(rules);  ///
 
@@ -291,7 +320,7 @@ describe.only("Languages", () => {
 
       it("is rewritten", () => {
         assert.isTrue(compareParseTreeStrings(bnf, `
-                                          
+                                                    
           step.          ::= ( ( term | statement ) ... <END_OF_LINE> ) ;
           
           statement      ::= _statement ;
@@ -300,15 +329,15 @@ describe.only("Languages", () => {
           
           term           ::= _term ;
           
-          argument       ::= term ( )
+          argument       ::= term - 
               
-                           | type ( )
+                           | type - 
           
                            ;
           
-          metaArgument   ::= statement ( )
+          metaArgument   ::= statement - 
               
-                           | metaType ( )
+                           | metaType - 
           
                            ;
           
@@ -340,17 +369,17 @@ describe.only("Languages", () => {
           
                            ;
           
-          _argument_     ::= _type ( ) ;
+          _argument_     ::= _type -  ;
           
-          argument~      ::= ~term ( ) ;
+          argument~      ::= ~term -  ;
           
-          ~term          ::= ( "÷" (-99) | "×" (-99) | "+" (-98) | "-" (-98) ) \` _argument
+          ~term          ::= ( "÷" - DIVIDE | "×" - MULTIPLY | "+" - PLUS | "-" - MINUS ) \` _argument
               
-                           | <NO_WHITESPACE> _argument (-101)
+                           | <NO_WHITESPACE> _argument - JUXTAPOSITION
           
                            ;
           
-          statement_     ::= "¬" <NO_WHITESPACE> _metaArgument (10)
+          statement_     ::= "¬" <NO_WHITESPACE> _metaArgument - NEGATION
               
                            | _equality
               
@@ -366,15 +395,15 @@ describe.only("Languages", () => {
           
                            ;
           
-          _metaArgument_ ::= _metaType ( ) ;
+          _metaArgument_ ::= _metaType -  ;
           
-          metaArgument~  ::= ~statement ( ) ;
+          metaArgument~  ::= ~statement -  ;
           
-          ~statement     ::= ( "∧" (-9) | "∨" (-8) | "⇒" (-7) | "⇐" (-7) | "𝗂𝖿𝖿" (-6) ) \` _metaArgument ;
+          ~statement     ::= ( "∧" - CONJUNCTION | "∨" - DISJUNCTION | "⇒" - IMPLIES | "⇐" - IMPLIED_BY | "𝗂𝖿𝖿" - IF_AND_ONLY_IF ) \` _metaArgument ;
           
-          _argument      ::= _term ( )
+          _argument      ::= _term - 
               
-                           | _type ( )
+                           | _type - 
           
                            ;
           
@@ -386,9 +415,9 @@ describe.only("Languages", () => {
           
           _variable      ::= [identifier] ;
           
-          _metaArgument  ::= _statement ( )
+          _metaArgument  ::= _statement - 
               
-                           | _metaType ( )
+                           | _metaType - 
           
                            ;
           
@@ -546,21 +575,21 @@ describe.only("Languages", () => {
       
       bracketedTerm           ::=  "(" term ")" ; 
       
-      comparisonTerm          ::=  term ( "==" | "!=" ) term ( ) ; 
+      comparisonTerm          ::=  term ( "==" | "!=" ) term - ; 
       
-      logicalTerm             ::=  term ( "||" | "&&" ) term ( ) ; 
+      logicalTerm             ::=  term ( "||" | "&&" ) term - ; 
   
-      negatedTerm             ::=  "!"<NO_WHITESPACE>term ( ) ; 
+      negatedTerm             ::=  "!"<NO_WHITESPACE>term - ; 
       
   
       
       term                    ::=  bracketedTerm
       
-                                |  comparisonTerm (-2) 
+                                |  comparisonTerm - COMPARISON
       
-                                |  logicalTerm  (-1)
+                                |  logicalTerm - LOGIC
       
-                                |  negatedTerm (3) 
+                                |  negatedTerm - NEGATION
       
                                 |  primitive 
       
@@ -620,10 +649,16 @@ describe.only("Languages", () => {
     
     `;
 
+    const precedenceMap = {
+      COMPARISON: -2,
+      LOGIC: -1,
+      NEGATION: 3
+    };
+
     let rules;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -634,7 +669,7 @@ describe.only("Languages", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                              
+                                      
         document              ::= ( importStatement | procedure | error )+ ;
         
         procedure             ::= "export"? type label <NO_WHITESPACE> "(" parameters? ")" returnBlock ;
@@ -753,11 +788,11 @@ describe.only("Languages", () => {
         
         bracketedTerm         ::= "(" term ")" ;
         
-        comparisonTerm        ::= term ( "==" | "!=" ) term ( ) ;
+        comparisonTerm        ::= term ( "==" | "!=" ) term -  ;
         
-        logicalTerm           ::= term ( "||" | "&&" ) term ( ) ;
+        logicalTerm           ::= term ( "||" | "&&" ) term -  ;
         
-        negatedTerm           ::= "!" <NO_WHITESPACE> term ( ) ;
+        negatedTerm           ::= "!" <NO_WHITESPACE> term -  ;
         
         term                  ::= _term ;
         
@@ -821,7 +856,7 @@ describe.only("Languages", () => {
         
         term_                 ::= _bracketedTerm
             
-                                | _negatedTerm (3)
+                                | _negatedTerm - NEGATION
             
                                 | _primitive
             
@@ -831,23 +866,23 @@ describe.only("Languages", () => {
         
         _term                 ::= term_ ~term~? ;
         
-        ~term~                ::= ~comparisonTerm (-2)
+        ~term~                ::= ~comparisonTerm - COMPARISON
             
-                                | ~logicalTerm (-1)
+                                | ~logicalTerm - LOGIC
         
                                 ;
         
-        ~comparisonTerm       ::= ( "==" | "!=" ) _term ( ) ;
+        ~comparisonTerm       ::= ( "==" | "!=" ) _term -  ;
         
-        ~logicalTerm          ::= ( "||" | "&&" ) _term ( ) ;
+        ~logicalTerm          ::= ( "||" | "&&" ) _term -  ;
         
         _bracketedTerm        ::= "(" _term ")" ;
         
-        _comparisonTerm       ::= _term ( "==" | "!=" ) _term ( ) ;
+        _comparisonTerm       ::= _term ( "==" | "!=" ) _term -  ;
         
-        _logicalTerm          ::= _term ( "||" | "&&" ) _term ( ) ;
+        _logicalTerm          ::= _term ( "||" | "&&" ) _term -  ;
         
-        _negatedTerm          ::= "!" <NO_WHITESPACE> _term ( ) ;
+        _negatedTerm          ::= "!" <NO_WHITESPACE> _term -  ;
         
         _primitive            ::= [string-literal]
             

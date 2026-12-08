@@ -32,8 +32,8 @@ describe("Rewrites", () => {
     `;
 
     let node,
-      rules,
-      tokens;
+        rules,
+        tokens;
 
     before(() => {
       rules = rulesFromBNF(bnf);
@@ -215,20 +215,25 @@ describe("Rewrites", () => {
   
      S  ::= ( T ... <END_OF_LINE> ) ;
       
-     T. ::= T "g" (-1)
+     T. ::= T "g" - G
       
-          | "e"    (2)
+          | "e"   - E
           
           ;
         
     `;
+
+    const precedenceMap = {
+      G: -1,
+      E: 2
+    };
 
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -239,16 +244,16 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                          
+                                                                                  
         S   ::= ( T ... <END_OF_LINE> ) ;
         
         T   ::= _T ;
         
         _T. ::= T_ T~? ;
         
-        T_. ::= "e" (2) ;
+        T_. ::= "e" - E ;
         
-        T~. ::= "g" ( T~ | ε ) (-1) ;
+        T~. ::= "g" ( T~ | ε ) - G ;
         
      `));
     });
@@ -945,9 +950,9 @@ describe("Rewrites", () => {
   
      S  ::= ( T ... <END_OF_LINE> ) ;
       
-     T. ::= T "+" \` T (-10)
+     T. ::= T "+" \` T - PLUS
       
-          | T "^" T     (20)
+          | T "^" T    - POWER
       
           | /[a-z0-9]/
           
@@ -955,12 +960,17 @@ describe("Rewrites", () => {
         
     `;
 
+    const precedenceMap = {
+      PLUS: -10,
+      POWER: 20
+    };
+
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -971,7 +981,7 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                                          
+                                                                                                  
         S   ::= ( T ... <END_OF_LINE> ) ;
         
         T   ::= _T ;
@@ -980,12 +990,12 @@ describe("Rewrites", () => {
         
         T_. ::= /[a-z0-9]/ ;
         
-        T~. ::= "+" \` _T (-10)
-          
-              | "^" _T     (20)
-          
+        T~. ::= "+" \` _T - PLUS
+            
+              | "^" _T - POWER
+        
               ;
-                      
+                                    
      `));
     });
 
@@ -1174,11 +1184,11 @@ describe("Rewrites", () => {
   
      S  ::= ( T ... <END_OF_LINE> ) ;
       
-     T. ::= T "+" \` T           (-10)
+     T. ::= T "+" \` T           - PLUS
       
-          | T<NO_WHITESPACE>T    (-20)
+          | T<NO_WHITESPACE>T    - JUXTAPOSITION
       
-          | T "^" T               (30)
+          | T "^" T              - POWER
       
           | /[a-z0-9]/
           
@@ -1186,12 +1196,18 @@ describe("Rewrites", () => {
         
     `;
 
+    const precedenceMap = {
+      PLUS: -10,
+      JUXTAPOSITION: -20,
+      POWER: 30
+    };
+
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -1202,7 +1218,7 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                                                                  
+                                                                                                                          
         S   ::= ( T ... <END_OF_LINE> ) ;
         
         T   ::= _T ;
@@ -1211,14 +1227,14 @@ describe("Rewrites", () => {
         
         T_. ::= /[a-z0-9]/ ;
         
-        T~. ::= "+" \` _T (-10)
+        T~. ::= "+" \` _T - PLUS
             
-              | <NO_WHITESPACE> _T (-20)
+              | <NO_WHITESPACE> _T - JUXTAPOSITION
             
-              | "^" _T (30)
+              | "^" _T - POWER
         
               ;
-      
+                    
      `));
     });
 
@@ -1834,22 +1850,27 @@ describe("Rewrites", () => {
   
       S   ::= ( T ... <END_OF_LINE> ) ;
         
-      T.  ::= A "g" (-1)
+      T.  ::= A "g" - A
         
-            | "e" (2)
+            | "e"   - E
             
             ;
                   
-      A.. ::= T ( ) ;
+      A.. ::= T - ;
 
     `;
+
+    const precedenceMap = {
+      A: -1,
+      E: 2
+    };
 
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -1860,22 +1881,22 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                                                  
+                                                                                                          
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
-        A..  ::= T ( ) ;
+        A..  ::= T -  ;
         
-        T_.  ::= "e" (2) ;
+        T_.  ::= "e" - E ;
         
         _T.  ::= T_ A~? ;
         
-        A~.. ::= ~T ( ) ;
+        A~.. ::= ~T -  ;
         
-        ~T.  ::= "g" ( A~ | ε ) (-1) ;
+        ~T.  ::= "g" ( A~ | ε ) - A ;
         
-        _A.. ::= _T ( ) ;
+        _A.. ::= _T -  ;
                   
      `));
     });
@@ -2003,7 +2024,7 @@ describe("Rewrites", () => {
             
             ;
           
-      A.. ::= T ( ) ;
+      A.. ::= T - ;
       
     `;
 
@@ -2023,22 +2044,22 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                                                                  
+                                                                                                                          
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
-        A..  ::= T ( ) ;
+        A..  ::= T -  ;
         
         T_.  ::= . ;
         
         _T.  ::= T_ A~? ;
         
-        A~.. ::= ~T ( ) ;
+        A~.. ::= ~T -  ;
         
         ~T.  ::= "+" _A ;
         
-        _A.. ::= _T ( ) ;
+        _A.. ::= _T -  ;
 
      `));
     });
@@ -2166,7 +2187,7 @@ describe("Rewrites", () => {
             
             ;
           
-      A.. ::= T ( ) ;
+      A.. ::= T - ;
 
     `;
 
@@ -2191,17 +2212,17 @@ describe("Rewrites", () => {
         
         T    ::= _T ;
         
-        A..  ::= T ( ) ;
+        A..  ::= T - ;
         
         T_.  ::= . ;
         
         _T.  ::= T_ A~? ;
         
-        A~.. ::= ~T ( ) ;
+        A~.. ::= ~T - ;
         
         ~T.  ::= "+" \` _A ;
         
-        _A.. ::= _T ( ) ;
+        _A.. ::= _T - ;
 
      `));
     });
@@ -2378,9 +2399,9 @@ describe("Rewrites", () => {
       
            ;        
       
-      A  ::=  T ( ) 
+      A  ::=  T - 
       
-           |  Y ( ) 
+           |  Y - 
       
            ;
       
@@ -2406,7 +2427,7 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                                  
+                                                                                          
         S  ::= ( T ... <END_OF_LINE> ) ;
         
         T  ::= "(" (A) ")"
@@ -2415,9 +2436,9 @@ describe("Rewrites", () => {
         
              ;
         
-        A  ::= T ( )
+        A  ::= T - 
             
-             | Y ( )
+             | Y - 
         
              ;
         
@@ -2479,7 +2500,7 @@ describe("Rewrites", () => {
             
             ;
           
-      A.. ::= T ( ) ;
+      A.. ::= T - ;
 
     `;
 
@@ -2499,22 +2520,22 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                                                                                  
+                                                                                                                                          
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
-        A..  ::= T ( ) ;
+        A..  ::= T -  ;
         
         T_.  ::= . ;
         
         _T.  ::= T_ A~? ;
         
-        A~.. ::= ~T ( ) ;
+        A~.. ::= ~T -  ;
         
         ~T.  ::= "?" \` _A ":" _A ;
         
-        _A.. ::= _T ( ) ;
+        _A.. ::= _T -  ;
                 
       `));
     });
@@ -2599,24 +2620,29 @@ describe("Rewrites", () => {
   
       S   ::= ( T ... <END_OF_LINE> ) ;
         
-      T.  ::= A "+" \` A (-10)
+      T.  ::= A "+" \` A - PLUS
         
-            | A "^" A     (20)
+            | A "^" A    - POWER
         
             | /[a-z0-9]/
             
             ;
           
-      A.. ::= T ( ) ;
+      A.. ::= T - ;
       
     `;
+
+    const precedecneMap = {
+      PLUS: -10,
+      POWER: 20
+    };
 
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedecneMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -2627,26 +2653,26 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                
+                                        
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
-        A..  ::= T ( ) ;
+        A..  ::= T -  ;
         
         T_.  ::= /[a-z0-9]/ ;
         
         _T.  ::= T_ A~? ;
         
-        A~.. ::= ~T ( ) ;
+        A~.. ::= ~T -  ;
         
-        ~T.  ::= "+" \` _A (-10)
+        ~T.  ::= "+" \` _A - PLUS
             
-               | "^" _A (20)
+               | "^" _A - POWER
         
                ;
         
-        _A.. ::= _T ( ) ;
+        _A.. ::= _T -  ;
         
      `));
     });
@@ -2848,26 +2874,32 @@ describe("Rewrites", () => {
   
       S   ::= ( T ... <END_OF_LINE> ) ;
         
-      T.  ::= A "+" \` A           (-10)
+      T.  ::= A "+" \` A           - PLUS
         
-            | A<NO_WHITESPACE>A    (-20)
+            | A<NO_WHITESPACE>A    - JUXTAPOSITION
         
-            | A "^" A               (30)
+            | A "^" A              - POWER
         
             | /[a-z0-9]/
             
             ;
           
-      A.. ::= T ( ) ;
+      A.. ::= T - ;
 
     `;
+
+    const precedenceMap = {
+      PLUS: -10,
+      JUXTAPOSITION: -20,
+      POWER: 30
+    };
 
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -2878,28 +2910,28 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                                                                  
+                                                                                                                          
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
-        A..  ::= T ( ) ;
+        A..  ::= T -  ;
         
         T_.  ::= /[a-z0-9]/ ;
         
         _T.  ::= T_ A~? ;
         
-        A~.. ::= ~T ( ) ;
+        A~.. ::= ~T -  ;
         
-        ~T.  ::= "+" \` _A (-10)
+        ~T.  ::= "+" \` _A - PLUS
             
-               | <NO_WHITESPACE> _A (-20)
+               | <NO_WHITESPACE> _A - JUXTAPOSITION
             
-               | "^" _A (30)
+               | "^" _A - POWER
         
                ;
         
-        _A.. ::= _T ( ) ;
+        _A.. ::= _T -  ;
                       
      `));
     });
@@ -3346,17 +3378,17 @@ describe("Rewrites", () => {
 
       S   ::= ( T ... <END_OF_LINE> ) ;
   
-      T   ::= A "+" \` A (-90)
+      T   ::= A "+" \` A        - PLUS
                               
-            | A<NO_WHITESPACE>A (-101)
+            | A<NO_WHITESPACE>A - JUXTAPOSITION
             
             | V
             
             ;
                                                      
-      A.  ::= T ( ) 
+      A.  ::= T - 
       
-            | Y ( )
+            | Y -
                                              
             ;
   
@@ -3366,12 +3398,17 @@ describe("Rewrites", () => {
 
     `;
 
+    const precedenceMap = {
+      PLUS: -90,
+      JUXTAPOSITION: -101
+    };
+
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -3382,14 +3419,14 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                
+                                                        
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
-        A.   ::= T ( )
+        A.   ::= T - 
             
-               | Y ( )
+               | Y - 
         
                ;
         
@@ -3405,19 +3442,19 @@ describe("Rewrites", () => {
         
                ;
         
-        _A_. ::= _Y ( ) ;
+        _A_. ::= _Y -  ;
         
-        A~.  ::= ~T ( ) ;
+        A~.  ::= ~T -  ;
         
-        ~T   ::= "+" \` _A (-90)
+        ~T   ::= "+" \` _A - PLUS
             
-               | <NO_WHITESPACE> _A (-101)
+               | <NO_WHITESPACE> _A - JUXTAPOSITION
         
                ;
         
-        _A.  ::= _T ( )
+        _A.  ::= _T - 
             
-               | _Y ( )
+               | _Y - 
         
                ;
         
@@ -3842,26 +3879,31 @@ describe("Rewrites", () => {
   
       S   ::= ( T ... <END_OF_LINE> ) ;
         
-      T   ::= "¬"<NO_WHITESPACE>A (10)
+      T   ::= "¬"<NO_WHITESPACE>A - NEGATION
 
-            |  A "∧" \` A (-9)
+            |  A "∧" \` A         - AND
 
             |  V
 
             ;
 
-      A ::= T ( ) ;
+      A ::= T - ;
 
       V ::= . ;
 
     `;
+
+    const precedenceMap = {
+      NEGATION: 10,
+      AND: -9
+    };
 
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -3872,16 +3914,16 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                                                                                  
+                                                                                                                                          
         S  ::= ( T ... <END_OF_LINE> ) ;
         
         T  ::= _T ;
         
-        A  ::= T ( ) ;
+        A  ::= T -  ;
         
         V  ::= . ;
         
-        T_ ::= "¬" <NO_WHITESPACE> _A (10)
+        T_ ::= "¬" <NO_WHITESPACE> _A - NEGATION
             
              | _V
         
@@ -3889,11 +3931,11 @@ describe("Rewrites", () => {
         
         _T ::= T_ A~? ;
         
-        A~ ::= ~T ( ) ;
+        A~ ::= ~T -  ;
         
-        ~T ::= "∧" \` _A (-9) ;
+        ~T ::= "∧" \` _A - AND ;
         
-        _A ::= _T ( ) ;
+        _A ::= _T -  ;
         
         _V ::= . ;
                       
@@ -3963,13 +4005,13 @@ describe("Rewrites", () => {
            
            ;
       
-      A  ::=  T ( ) 
+      A  ::=  T - 
       
-           |  Y ( )
+           |  Y -
       
            ;
       
-      M  ::=  R ( ) ;
+      M  ::=  R - ;
       
       Y  ::=  "<" ">" ;
       
@@ -3997,18 +4039,18 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                                                                  
+                                                                                                          
         S   ::= ( ( T | R ) ... <END_OF_LINE> ) ;
         
         R   ::= _R ;
         
-        A   ::= T ( )
+        A   ::= T - 
             
-              | Y ( )
+              | Y - 
         
               ;
         
-        M   ::= R ( ) ;
+        M   ::= R -  ;
         
         Y   ::= "<" ">" ;
         
@@ -4016,15 +4058,15 @@ describe("Rewrites", () => {
         
         T_  ::= . ;
         
-        _T  ::= T_ A~? 
+        _T  ::= T_ A~?
+            
+              | _A_ A~
         
-              | _A_ A~ 
-              
               ;
         
-        _A_ ::= _Y ( ) ;
+        _A_ ::= _Y -  ;
         
-        A~  ::= ~T ( ) ;
+        A~  ::= ~T -  ;
         
         ~T  ::= "^" \` _A ;
         
@@ -4032,19 +4074,19 @@ describe("Rewrites", () => {
         
         _R  ::= R_ M~? ;
         
-        M~  ::= ~R ( ) ;
+        M~  ::= ~R -  ;
         
         ~R  ::= "y" \` _M ;
         
-        _A  ::= _T ( )
+        _A  ::= _T - 
             
-              | _Y ( )
+              | _Y - 
         
               ;
         
         _Y  ::= "<" ">" ;
         
-        _M  ::= _R ( ) ;
+        _M  ::= _R -  ;
         
      `));
     });
@@ -4094,22 +4136,26 @@ describe("Rewrites", () => {
 
       S   ::= ( T ... <END_OF_LINE> ) ;
   
-      T.  ::=  C (-1)
+      T.  ::=  C          - COMPOSITION
   
             |  /[a-z0-9]/
   
             ;
   
-      C.. ::= T ( "=" | "!" ) \` T ( ) ;
+      C.. ::= T ( "=" | "!" ) \` T - ;
 
     `;
+
+    const precedenceMap = {
+      COMPOSITION: -1
+    };
 
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -4120,22 +4166,22 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                        
+                                
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
-        C..  ::= T ( "=" | "!" ) \` T ( ) ;
+        C..  ::= T ( "=" | "!" ) \` T -  ;
         
         T_.  ::= /[a-z0-9]/ ;
         
         _T.  ::= T_ ~T~? ;
         
-        ~T~. ::= ~C (-1) ;
+        ~T~. ::= ~C - COMPOSITION ;
         
-        ~C.. ::= ( "=" | "!" ) \` _T ( ) ;
+        ~C.. ::= ( "=" | "!" ) \` _T -  ;
         
-        _C.. ::= _T ( "=" | "!" ) \` _T ( ) ;
+        _C.. ::= _T ( "=" | "!" ) \` _T -  ;
 
      `));
     });
@@ -4257,26 +4303,31 @@ describe("Rewrites", () => {
 
       S   ::= ( T ... <END_OF_LINE> ) ;
   
-      T.  ::=  C (-1)
+      T.  ::=  C          - COMPARISON
   
-            |  L (-2)
+            |  L          - LOGIC
   
             |  /[a-z0-9]/
   
             ;
   
-      C.. ::= T ( "=" | "!" ) \` T ( );
+      C.. ::= T ( "=" | "!" ) \` T - ;
   
-      L.. ::= T ( "|" | "&" ) \` T ( ) ; 
+      L.. ::= T ( "|" | "&" ) \` T - ; 
 
     `;
+
+    const precedenceMap = {
+      COMPARISON: -1,
+      LOGIC: -2
+    };
 
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -4287,32 +4338,32 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                
+                                        
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
-        C..  ::= T ( "=" | "!" ) \` T ( ) ;
+        C..  ::= T ( "=" | "!" ) \` T -  ;
         
-        L..  ::= T ( "|" | "&" ) \` T ( ) ;
+        L..  ::= T ( "|" | "&" ) \` T -  ;
         
         T_.  ::= /[a-z0-9]/ ;
         
         _T.  ::= T_ ~T~? ;
         
-        ~T~. ::= ~C (-1)
+        ~T~. ::= ~C - COMPARISON
             
-               | ~L (-2)
+               | ~L - LOGIC
         
                ;
         
-        ~C.. ::= ( "=" | "!" ) \` _T ( ) ;
+        ~C.. ::= ( "=" | "!" ) \` _T -  ;
         
-        ~L.. ::= ( "|" | "&" ) \` _T ( ) ;
+        ~L.. ::= ( "|" | "&" ) \` _T -  ;
         
-        _C.. ::= _T ( "=" | "!" ) \` _T ( ) ;
+        _C.. ::= _T ( "=" | "!" ) \` _T -  ;
         
-        _L.. ::= _T ( "|" | "&" ) \` _T ( ) ;
+        _L.. ::= _T ( "|" | "&" ) \` _T -  ;
                 
      `));
     });
@@ -4479,11 +4530,11 @@ describe("Rewrites", () => {
   
       T.  ::=  B
         
-            |  N (3)
+            |  N - NEGATION
         
-            |  C (-2)
+            |  C - COMPOSITION
         
-            |  L (-1)
+            |  L - LOGIC
         
             |  /[a-z0-9]/
         
@@ -4491,20 +4542,26 @@ describe("Rewrites", () => {
                   
       B.. ::= "(" (T) ")" ;
   
-      C.. ::= T ( "=" | "!" ) \` T ( ) ;
+      C.. ::= T ( "=" | "!" ) \` T - ;
   
-      N.. ::= "!"<NO_WHITESPACE>T ( ) ;
+      N.. ::= "!"<NO_WHITESPACE>T - ;
         
-      L.. ::= T ( "&" | "|" ) \` T ( ) ;
+      L.. ::= T ( "&" | "|" ) \` T - ;
 
     `;
+
+    const precedenceMap = {
+      NEGATION: 3,
+      COMPOSITION: -2,
+      LOGIC: -1
+    };
 
     let node,
         rules,
         tokens;
 
     before(() => {
-      rules = rulesFromBNF(bnf);
+      rules = rulesFromBNF(bnf, precedenceMap);
 
       rules = eliminateLeftRecursion(rules);  ///
 
@@ -4515,22 +4572,22 @@ describe("Rewrites", () => {
 
     it("is rewritten", () => {
       assert.isTrue(compareParseTreeStrings(bnf, `
-                                                        
+                                                                
         S    ::= ( T ... <END_OF_LINE> ) ;
         
         T    ::= _T ;
         
         B..  ::= "(" (T) ")" ;
         
-        C..  ::= T ( "=" | "!" ) \` T ( ) ;
+        C..  ::= T ( "=" | "!" ) \` T -  ;
         
-        N..  ::= "!" <NO_WHITESPACE> T ( ) ;
+        N..  ::= "!" <NO_WHITESPACE> T -  ;
         
-        L..  ::= T ( "&" | "|" ) \` T ( ) ;
+        L..  ::= T ( "&" | "|" ) \` T -  ;
         
         T_.  ::= _B
             
-               | _N (3)
+               | _N - NEGATION
             
                | /[a-z0-9]/
         
@@ -4538,23 +4595,23 @@ describe("Rewrites", () => {
         
         _T.  ::= T_ ~T~? ;
         
-        ~T~. ::= ~C (-2)
+        ~T~. ::= ~C - COMPOSITION
             
-               | ~L (-1)
+               | ~L - LOGIC
         
                ;
         
-        ~C.. ::= ( "=" | "!" ) \` _T ( ) ;
+        ~C.. ::= ( "=" | "!" ) \` _T -  ;
         
-        ~L.. ::= ( "&" | "|" ) \` _T ( ) ;
+        ~L.. ::= ( "&" | "|" ) \` _T -  ;
         
         _B.. ::= "(" (_T) ")" ;
         
-        _N.. ::= "!" <NO_WHITESPACE> _T ( ) ;
+        _N.. ::= "!" <NO_WHITESPACE> _T -  ;
         
-        _C.. ::= _T ( "=" | "!" ) \` _T ( ) ;
+        _C.. ::= _T ( "=" | "!" ) \` _T -  ;
         
-        _L.. ::= _T ( "&" | "|" ) \` _T ( ) ;
+        _L.. ::= _T ( "&" | "|" ) \` _T -  ;
         
      `));
     });
