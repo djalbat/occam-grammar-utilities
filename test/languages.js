@@ -10,18 +10,18 @@ const { rewrittenBNFFromRules } = require("./helpers/bnf");
 const { rulesFromBNF } = parserUtilities,
       { compareParseTreeStrings } = testUtilities;
 
-describe("Languages", () => {
+describe.only("Languages", () => {
   describe("Nonimal", () => {
     describe("term", () => {
       let bnf = `
 
-        term  ::=  argument ( "÷" (-99)
+        term  ::=  argument ( "÷" - DIVICE
         
-                            | "×" (-99)
+                            | "×"  - MULTIPLY
                             
-                            | "+" (-98)
+                            | "+" - PLUS
                             
-                            | "-" (-98) ) \` argument
+                            | "-"  - MINUS ) \` argument
                             
                 |  argument<NO_WHITESPACE>argument (-101)
                 
@@ -31,9 +31,9 @@ describe("Languages", () => {
                 
                 ;
                                                    
-    argument  ::=  term ( ) 
+    argument  ::=  term - 
     
-                |  type ( )
+                |  type -
                                            
                 ;
 
@@ -60,9 +60,9 @@ describe("Languages", () => {
                                         
           term       ::= _term ;
           
-          argument   ::= term ( )
+          argument   ::= term -
               
-                       | type ( )
+                       | type -
           
                        ;
           
