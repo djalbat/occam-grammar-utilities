@@ -4,6 +4,7 @@ import { rulesUtilities } from "occam-parsers";
 
 import { graphFromRules } from "./utilities/graph";
 import { cyclesFromGraph } from "./utilities/cycle";
+import { MAXIMUM_CYCLE_LENGTH } from "./constants";
 import { leftRecursiveCyclesFromCycles } from "./utilities/cycle";
 import { rewriteRules, replaceRules, replicateRules } from "./utilities/rules";
 
@@ -15,6 +16,17 @@ export default function eliminateLeftRecursion(rules) {
         graph = graphFromRules(rules),
         cycles = cyclesFromGraph(graph),
         leftRecursiveCycles = leftRecursiveCyclesFromCycles(cycles);
+
+
+  leftRecursiveCycles.forEach((leftRecursiveCycle) => {
+    const leftRecursiveCycleLength = leftRecursiveCycle.getLength();
+
+    if (leftRecursiveCycleLength > MAXIMUM_CYCLE_LENGTH) {
+      const leftRecursiveCycleString = leftRecursiveCycle.asString();
+
+      throw new Error(`The ${leftRecursiveCycleString} left recursive cycle has length greater than ${MAXIMUM_CYCLE_LENGTH}.`);
+    }
+  });
 
   leftRecursiveCycles.forEach((leftRecursiveCycle) => {
     rewriteRules(leftRecursiveCycle, cycles, graph, ruleMap);
