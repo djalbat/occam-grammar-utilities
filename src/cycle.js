@@ -141,13 +141,6 @@ export default class Cycle {
     return cycle;
   }
 
-  static fromEdges(edges) {
-    const labels = [],
-          cycle = new Cycle(edges, labels);
-
-    return cycle;
-  }
-
   static fromGraphAndVertexes(graph, vertexes) {
     const lastVertex = last(vertexes),
           index = vertexes.indexOf(lastVertex),
